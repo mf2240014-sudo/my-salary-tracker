@@ -1,7 +1,8 @@
 import {Plus, Trash2, X} from 'lucide-react';
 import {useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {tFormat} from '../i18n/translations';
 import {
-  BUCKET_BY_ID,
   BucketId,
   CustomVaultConfig,
   deriveShortName,
@@ -23,6 +24,7 @@ export function VaultEditModal({
   onClose,
   onSave,
 }: VaultEditModalProps) {
+  const {language, t} = useLanguage();
   const [name, setName] = useState(vaultConfig?.name ?? '');
   const [amounts, setAmounts] = useState<string[]>(
     vaultConfig?.quickAmounts?.map((n) => String(n)) ?? []
@@ -32,16 +34,23 @@ export function VaultEditModal({
 
   if (!isOpen || !bucketId || !vaultConfig) return null;
 
-  const orderLabel = BUCKET_BY_ID[bucketId].orderLabel;
+  const orderLabel =
+    bucketId === 'home'
+      ? t.vaults.order1
+      : bucketId === 'officeFood'
+        ? t.vaults.order2
+        : bucketId === 'savings'
+          ? t.vaults.order3
+          : t.vaults.order4;
 
   const handleAddChip = () => {
     const val = Math.round(Number(newChipInput));
     if (!Number.isFinite(val) || val <= 0) {
-      setError('০-এর চেয়ে বেশি টাকার পরিমাণ লিখুন।');
+      setError(t.vaultEdit.errInvalidAmount);
       return;
     }
     if (amounts.length >= 4) {
-      setError('সর্বোচ্চ ৪টি কুইক বাটন রাখা যাবে।');
+      setError(t.vaultEdit.errMaxFour);
       return;
     }
     setAmounts((prev) => [...prev, String(val)]);
@@ -63,7 +72,7 @@ export function VaultEditModal({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('দয়া করে ভল্টের নাম লিখুন।');
+      setError(t.vaultEdit.errNoName);
       return;
     }
 
@@ -94,16 +103,16 @@ export function VaultEditModal({
               id="vault-edit-title"
               className="text-lg font-bold text-white leading-[1.5]"
             >
-              {orderLabel} ভল্ট কাস্টমাইজ করুন
+              {tFormat(t.vaultEdit.title, {order: orderLabel})}
             </h2>
             <p className="text-xs font-medium text-slate-300 leading-[1.5]">
-              ভল্টের নাম ও দ্রুত খরচ বিয়োগের বাটন পরিবর্তন করুন
+              {t.vaultEdit.subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="বন্ধ করুন"
+            aria-label={t.close}
             className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -116,7 +125,7 @@ export function VaultEditModal({
               htmlFor="vault-edit-name"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              ভল্টের নাম
+              {t.vaultEdit.nameLabel}
             </label>
             <input
               id="vault-edit-name"
@@ -126,7 +135,7 @@ export function VaultEditModal({
                 setName(e.target.value);
                 setError('');
               }}
-              placeholder="যেমন: বাজার খরচ, গাড়ির তেল"
+              placeholder={t.vaultEdit.namePlaceholder}
               className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
             />
           </div>
@@ -134,10 +143,12 @@ export function VaultEditModal({
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-sm font-semibold text-slate-200 leading-[1.5]">
-                কুইক খরচ বাটন (এক ক্লিকে বিয়োগ)
+                {t.vaultEdit.quickButtonsLabel}
               </span>
               <span className="text-xs text-slate-400 font-num">
-                {formatNumber(amounts.length)} / ৪টি
+                {tFormat(t.vaultEdit.countOfFour, {
+                  count: formatNumber(amounts.length, language),
+                })}
               </span>
             </div>
 
@@ -155,14 +166,14 @@ export function VaultEditModal({
                         min={1}
                         value={val}
                         onChange={(e) => handleUpdateChip(idx, e.target.value)}
-                        aria-label={`কুইক বাটন ${idx + 1}`}
+                        aria-label={`${idx + 1}`}
                         className="w-full min-h-[40px] pl-9 pr-3 py-1.5 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white font-num focus:outline-none focus:border-amber-400"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveChip(idx)}
-                      aria-label="বাটন মুছুন"
+                      aria-label={t.deleteLabel}
                       className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 border border-white/10 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -183,8 +194,8 @@ export function VaultEditModal({
                     setNewChipInput(e.target.value);
                     setError('');
                   }}
-                  placeholder="নতুন অংক (যেমন: ১৫০)"
-                  aria-label="নতুন কুইক বাটন পরিমাণ"
+                  placeholder={t.vaultEdit.newAmountPlaceholder}
+                  aria-label={t.vaultEdit.newAmountPlaceholder}
                   className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white font-num placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
                 />
                 <button
@@ -193,7 +204,7 @@ export function VaultEditModal({
                   className="min-h-[42px] px-3.5 py-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>যোগ</span>
+                  <span>{t.vaultEdit.addBtn}</span>
                 </button>
               </div>
             )}
@@ -211,13 +222,13 @@ export function VaultEditModal({
               onClick={onClose}
               className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
             >
-              বাতিল
+              {t.cancel}
             </button>
             <button
               type="submit"
               className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
-              সেভ করুন
+              {t.save}
             </button>
           </div>
         </form>

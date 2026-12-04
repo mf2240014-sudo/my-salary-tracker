@@ -1,6 +1,9 @@
 import {Delete, Lock} from 'lucide-react';
 import {useEffect, useState} from 'react';
-import {toBengaliDigits} from '../utils/format';
+import {useLanguage} from '../i18n/LanguageContext';
+import {tFormat} from '../i18n/translations';
+import {formatDigit} from '../utils/format';
+import {LanguageSelector} from './LanguageSelector';
 
 interface PinLockScreenProps {
   expectedPin: string;
@@ -15,6 +18,7 @@ export function PinLockScreen({
   userName,
   onUnlock,
 }: PinLockScreenProps) {
+  const {language, t} = useLanguage();
   const [entered, setEntered] = useState('');
   const [error, setError] = useState(false);
 
@@ -54,7 +58,12 @@ export function PinLockScreen({
   });
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-white flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#070b14] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      {/* Top Right Language Selector */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSelector compact />
+      </div>
+
       {/* Ambient Glow */}
       <div
         className="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full bg-emerald-500/15 blur-[120px]"
@@ -67,16 +76,16 @@ export function PinLockScreen({
         </div>
 
         <h1 className="text-xl font-bold text-white leading-[1.5] mt-4">
-          অরবিটাল ওয়েলথ ভল্ট
+          {t.appName}
         </h1>
         <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5] mt-1">
-          স্বাগতম {userName} — আনলক করতে ৪ সংখ্যার পিন দিন
+          {tFormat(t.pinLock.subtitle, {name: userName})}
         </p>
 
         {/* 4 PIN Dots */}
         <div
           className="flex items-center justify-center gap-4 my-6"
-          aria-label="পিন কোড ঘর"
+          aria-label="PIN"
         >
           {[0, 1, 2, 3].map((idx) => {
             const filled = idx < entered.length;
@@ -97,7 +106,7 @@ export function PinLockScreen({
 
         {error && (
           <p className="text-xs font-semibold text-rose-300 mb-3">
-            পিন সঠিক হয়নি, আবার চেষ্টা করুন।
+            {t.pinLock.errWrongPin}
           </p>
         )}
 
@@ -110,7 +119,7 @@ export function PinLockScreen({
               onClick={() => handleDigit(digit)}
               className="h-14 rounded-2xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/45 text-xl font-bold text-white font-num transition-colors cursor-pointer active:scale-95"
             >
-              {toBengaliDigits(digit)}
+              {formatDigit(digit, language)}
             </button>
           ))}
 
@@ -122,7 +131,7 @@ export function PinLockScreen({
             }}
             className="h-14 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
           >
-            মুছুন
+            {t.pinLock.clearBtn}
           </button>
 
           <button
@@ -130,13 +139,13 @@ export function PinLockScreen({
             onClick={() => handleDigit('0')}
             className="h-14 rounded-2xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/45 text-xl font-bold text-white font-num transition-colors cursor-pointer active:scale-95"
           >
-            ০
+            {formatDigit('0', language)}
           </button>
 
           <button
             type="button"
             onClick={handleBackspace}
-            aria-label="একটি সংখ্যা মুছুন"
+            aria-label={t.pinLock.backspaceAria}
             className="h-14 rounded-2xl bg-white/5 hover:bg-rose-500/15 border border-white/10 text-slate-200 hover:text-rose-300 inline-flex items-center justify-center transition-colors cursor-pointer"
           >
             <Delete className="w-5 h-5" aria-hidden="true" />

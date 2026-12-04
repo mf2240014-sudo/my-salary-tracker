@@ -1,4 +1,5 @@
 import {AlertTriangle} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 interface ResetModalProps {
   isOpen: boolean;
@@ -7,6 +8,7 @@ interface ResetModalProps {
 }
 
 export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
+  const {t} = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -26,10 +28,10 @@ export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
               id="reset-dialog-title"
               className="text-lg font-bold text-white leading-[1.5]"
             >
-              সব হিসাব রিসেট করবেন?
+              {t.resetModal.title}
             </h3>
             <p className="text-sm font-medium text-slate-300 mt-1 leading-[1.5]">
-              এটি করলে আপনার ৪টি ভল্টের বর্তমান ব্যালেন্স, মাসিক আয় এবং খরচের সম্পূর্ণ তালিকা শূন্য হয়ে যাবে। আপনি চাইলে আগে CSV বা JSON ব্যাকআপ ডাউনলোড করে রাখতে পারেন।
+              {t.resetModal.description}
             </p>
           </div>
         </div>
@@ -40,14 +42,14 @@ export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
             onClick={onCancel}
             className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-200 bg-white/10 hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
           >
-            বাতিল করুন
+            {t.cancel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className="min-h-[44px] px-4 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition-colors cursor-pointer"
           >
-            হ্যাঁ, সব মুছে ফেলুন
+            {t.resetModal.confirmBtn}
           </button>
         </div>
       </div>

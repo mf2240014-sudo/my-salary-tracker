@@ -8,11 +8,12 @@ import {
   Upload,
 } from 'lucide-react';
 import {useRef, useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName, tFormat} from '../i18n/translations';
 import {
   BUCKET_LIST,
   BucketId,
   BucketsMap,
-  getVaultDisplayName,
   SecuritySettings,
   VaultConfigMap,
 } from '../types/budget';
@@ -55,6 +56,7 @@ export function SettingsView({
   onImportJSON,
   onRequestReset,
 }: SettingsViewProps) {
+  const {language, t} = useLanguage();
   const [fromBucket, setFromBucket] = useState<BucketId>('savings');
   const [toBucket, setToBucket] = useState<BucketId>('home');
   const [amount, setAmount] = useState('');
@@ -72,16 +74,19 @@ export function SettingsView({
     const numericAmount = Math.round(Number(amount));
 
     if (fromBucket === toBucket) {
-      setError('একই ভল্টের মধ্যে স্থানান্তর করা যাবে না।');
+      setError(t.settings.errSameVault);
       return;
     }
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('০-এর চেয়ে বেশি টাকার পরিমাণ লিখুন।');
+      setError(t.settings.errInvalidAmount);
       return;
     }
     if (numericAmount > fromRemaining) {
       setError(
-        `"${vaultConfig[fromBucket].name}"-এ পর্যাপ্ত ব্যালেন্স নেই (বর্তমান: ${formatBDT(fromRemaining, privacyMasked)})।`
+        tFormat(t.settings.errInsufficientBalance, {
+          vault: resolveVaultName(vaultConfig, fromBucket, language),
+          balance: formatBDT(fromRemaining, privacyMasked, language),
+        })
       );
       return;
     }
@@ -92,7 +97,7 @@ export function SettingsView({
       amount: numericAmount,
       note:
         note.trim() ||
-        `${vaultConfig[fromBucket].shortName} থেকে ${vaultConfig[toBucket].shortName}-এ সমন্বয়`,
+        `${resolveVaultName(vaultConfig, fromBucket, language, {short: true})} → ${resolveVaultName(vaultConfig, toBucket, language, {short: true})}`,
       date: getTodayISODate(),
     });
     setAmount('');
@@ -112,12 +117,12 @@ export function SettingsView({
     e.preventDefault();
     const cleaned = pinDraft.replace(/\D/g, '');
     if (cleaned.length !== 4) {
-      setPinError('দয়া করে ঠিক ৪ সংখ্যার (০-৯) একটি পিন কোড লিখুন।');
+      setPinError(t.settings.errPinFourDigits);
       return;
     }
     onUpdateSecurity(
       {pinCode: cleaned, pinEnabled: true},
-      '৪-ডিজিট পিন লক সফলভাবে চালু ও সংরক্ষণ করা হয়েছে।'
+      t.toasts.pinSavedEnabled
     );
     setPinDraft('');
     setPinError('');
@@ -125,31 +130,22 @@ export function SettingsView({
 
   const handleTogglePin = () => {
     if (security.pinEnabled) {
-      onUpdateSecurity(
-        {pinEnabled: false},
-        'পিন লক সাময়িকভাবে বন্ধ করা হয়েছে।'
-      );
+      onUpdateSecurity({pinEnabled: false}, t.toasts.pinPaused);
       setPinError('');
       return;
     }
 
     if (security.pinCode.length === 4) {
-      onUpdateSecurity(
-        {pinEnabled: true},
-        '৪-ডিজিট পিন লক চালু করা হয়েছে।'
-      );
+      onUpdateSecurity({pinEnabled: true}, t.toasts.pinEnabled);
       setPinError('');
       return;
     }
 
-    setPinError('চালু করার আগে নিচে ৪ সংখ্যার নতুন পিন লিখে সংরক্ষণ করুন।');
+    setPinError(t.settings.errPinNeedSetFirst);
   };
 
   const handleDisableAndClearPin = () => {
-    onUpdateSecurity(
-      {pinEnabled: false, pinCode: ''},
-      'পিন কোড মুছে ফেলা হয়েছে।'
-    );
+    onUpdateSecurity({pinEnabled: false, pinCode: ''}, t.toasts.pinCleared);
     setPinDraft('');
     setPinError('');
   };
@@ -158,15 +154,15 @@ export function SettingsView({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Custom Vault Transfer */}
       <section
-        aria-label="ভল্ট ব্যালেন্স সমন্বয়"
+        aria-label={t.settings.transferTitle}
         className="rounded-3xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6"
       >
         <div className="pb-4 border-b border-white/10">
           <h2 className="text-lg font-bold text-white leading-[1.5]">
-            ভল্ট ব্যালেন্স সমন্বয় (ট্রান্সফার)
+            {t.settings.transferTitle}
           </h2>
           <p className="text-sm font-medium text-slate-300 leading-[1.5]">
-            যেকোনো দুটি ভল্টের মধ্যে প্রয়োজনীয় টাকা স্থানান্তর করুন
+            {t.settings.transferSubtitle}
           </p>
         </div>
 
@@ -177,7 +173,7 @@ export function SettingsView({
                 htmlFor="settings-from"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                কোন ভল্ট থেকে
+                {t.settings.fromLabel}
               </label>
               <select
                 id="settings-from"
@@ -192,7 +188,8 @@ export function SettingsView({
                   const rem = buckets[b.id].allocated - buckets[b.id].spent;
                   return (
                     <option key={b.id} value={b.id} className="bg-[#0b1120]">
-                      {getVaultDisplayName(vaultConfig, b.id, true)} ({formatBDT(rem, privacyMasked)})
+                      {resolveVaultName(vaultConfig, b.id, language, {withOrder: true})} (
+                      {formatBDT(rem, privacyMasked, language)})
                     </option>
                   );
                 })}
@@ -204,7 +201,7 @@ export function SettingsView({
                 htmlFor="settings-to"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                কোন ভল্টে
+                {t.settings.toLabel}
               </label>
               <select
                 id="settings-to"
@@ -219,7 +216,8 @@ export function SettingsView({
                   const rem = buckets[b.id].allocated - buckets[b.id].spent;
                   return (
                     <option key={b.id} value={b.id} className="bg-[#0b1120]">
-                      {getVaultDisplayName(vaultConfig, b.id, true)} ({formatBDT(rem, privacyMasked)})
+                      {resolveVaultName(vaultConfig, b.id, language, {withOrder: true})} (
+                      {formatBDT(rem, privacyMasked, language)})
                     </option>
                   );
                 })}
@@ -233,7 +231,7 @@ export function SettingsView({
                 htmlFor="settings-amount"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                পরিমাণ (৳)
+                {t.settings.amountLabel}
               </label>
               <input
                 id="settings-amount"
@@ -241,7 +239,7 @@ export function SettingsView({
                 inputMode="numeric"
                 min={1}
                 value={amount}
-                placeholder="যেমন: ১০০০"
+                placeholder={t.settings.amountPlaceholder}
                 onChange={(e) => {
                   setAmount(e.target.value);
                   setError('');
@@ -255,13 +253,13 @@ export function SettingsView({
                 htmlFor="settings-note"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                কারণ / নোট
+                {t.settings.noteLabel}
               </label>
               <input
                 id="settings-note"
                 type="text"
                 value={note}
-                placeholder="যেমন: জরুরি সমন্বয়"
+                placeholder={t.settings.notePlaceholder}
                 onChange={(e) => setNote(e.target.value)}
                 className="w-full min-h-[44px] px-3.5 py-2 bg-[#080d1a] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
               />
@@ -279,23 +277,23 @@ export function SettingsView({
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 rounded-xl transition-colors cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-            <span>ব্যালেন্স স্থানান্তর করুন</span>
+            <span>{t.settings.transferBtn}</span>
           </button>
         </form>
       </section>
 
       {/* Savings Goal, Backup & Reset */}
       <section
-        aria-label="সেটিংস, ব্যাকআপ ও রিসেট"
+        aria-label={t.settings.goalBackupTitle}
         className="rounded-3xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6 flex flex-col justify-between space-y-6"
       >
         <div>
           <div className="pb-4 border-b border-white/10">
             <h2 className="text-lg font-bold text-white leading-[1.5]">
-              সঞ্চয়ের টার্গেট ও ডাটা ব্যাকআপ
+              {t.settings.goalBackupTitle}
             </h2>
             <p className="text-sm font-medium text-slate-300 leading-[1.5]">
-              কাস্টম সঞ্চয় লক্ষ্যমাত্রা সেট করুন এবং JSON ব্যাকআপ সংরক্ষণ করুন
+              {t.settings.goalBackupSubtitle}
             </p>
           </div>
 
@@ -304,7 +302,7 @@ export function SettingsView({
               htmlFor="settings-goal-input"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              সঞ্চয়ের টার্গেট (৳)
+              {t.settings.goalLabel}
             </label>
             <input
               id="settings-goal-input"
@@ -327,7 +325,7 @@ export function SettingsView({
               className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 rounded-xl transition-colors cursor-pointer"
             >
               <FileJson className="w-4 h-4" aria-hidden="true" />
-              <span>Export Backup (.json)</span>
+              <span>{t.settings.exportJsonBtn}</span>
             </button>
 
             <button
@@ -336,7 +334,7 @@ export function SettingsView({
               className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl transition-colors cursor-pointer"
             >
               <Upload className="w-4 h-4" aria-hidden="true" />
-              <span>Import Backup</span>
+              <span>{t.settings.importJsonBtn}</span>
             </button>
             <input
               ref={fileInputRef}
@@ -344,7 +342,7 @@ export function SettingsView({
               accept="application/json,.json"
               onChange={handleFileChange}
               className="hidden"
-              aria-label="JSON ব্যাকআপ ফাইল নির্বাচন করুন"
+              aria-label={t.settings.importJsonBtn}
             />
           </div>
         </div>
@@ -355,7 +353,7 @@ export function SettingsView({
             onClick={onReopenOnboarding}
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors cursor-pointer"
           >
-            <span>নতুন সেটআপ / টেমপ্লেট উইজার্ড</span>
+            <span>{t.settings.reopenWizardBtn}</span>
           </button>
 
           <button
@@ -364,14 +362,14 @@ export function SettingsView({
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 rounded-xl transition-colors cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>সব হিসাব রিসেট করুন</span>
+            <span>{t.settings.resetAllBtn}</span>
           </button>
         </div>
       </section>
 
       {/* 4-Digit PIN Lock & Security Section */}
       <section
-        aria-label="প্রাইভেসি ও ৪-ডিজিট পিন লক"
+        aria-label={t.settings.pinSectionTitle}
         className="lg:col-span-2 rounded-3xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
@@ -381,10 +379,10 @@ export function SettingsView({
             </div>
             <div>
               <h2 className="text-lg font-bold text-white leading-[1.5]">
-                প্রাইভেসি ও ৪-ডিজিট পিন লক
+                {t.settings.pinSectionTitle}
               </h2>
               <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5]">
-                অ্যাপ খোলার সময় ৪ সংখ্যার সিকিউরিটি পিন লক চালু রাখুন যাতে আপনার হিসাব সুরক্ষিত থাকে
+                {t.settings.pinSectionSubtitle}
               </p>
             </div>
           </div>
@@ -402,12 +400,12 @@ export function SettingsView({
               {security.pinEnabled ? (
                 <>
                   <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                  <span>পিন লক চালু আছে</span>
+                  <span>{t.settings.pinEnabledBadge}</span>
                 </>
               ) : (
                 <>
                   <ShieldOff className="w-4 h-4" aria-hidden="true" />
-                  <span>পিন লক চালু করুন</span>
+                  <span>{t.settings.pinEnableBtn}</span>
                 </>
               )}
             </button>
@@ -419,7 +417,7 @@ export function SettingsView({
                 className="min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors cursor-pointer"
               >
                 <Lock className="w-4 h-4" aria-hidden="true" />
-                <span>এখনই লক করুন</span>
+                <span>{t.settings.lockNowBtn}</span>
               </button>
             )}
           </div>
@@ -435,8 +433,8 @@ export function SettingsView({
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
               {security.pinCode.length === 4
-                ? 'নতুন ৪-ডিজিট পিন কোড (পরিবর্তন করতে)'
-                : '৪ সংখ্যার পিন কোড সেট করুন'}
+                ? t.settings.pinChangeLabel
+                : t.settings.pinSetLabel}
             </label>
             <input
               id="security-pin-input"
@@ -449,7 +447,7 @@ export function SettingsView({
                 setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4));
                 setPinError('');
               }}
-              placeholder="যেমন: ১২৩৪"
+              placeholder={t.settings.pinPlaceholder}
               className="w-full min-h-[44px] px-3.5 py-2 bg-[#080d1a] border border-white/15 rounded-xl text-white tracking-[0.35em] font-num placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
             />
           </div>
@@ -459,7 +457,9 @@ export function SettingsView({
               type="submit"
               className="w-full min-h-[44px] px-4 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl transition-all cursor-pointer"
             >
-              {security.pinCode.length === 4 ? 'পিন পরিবর্তন ও চালু করুন' : 'পিন সংরক্ষণ করুন'}
+              {security.pinCode.length === 4
+                ? t.settings.pinUpdateBtn
+                : t.settings.pinSaveBtn}
             </button>
           </div>
 
@@ -470,7 +470,7 @@ export function SettingsView({
                 onClick={handleDisableAndClearPin}
                 className="w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm font-semibold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 rounded-xl transition-colors cursor-pointer"
               >
-                পিন মুছে ফেলুন
+                {t.settings.pinClearBtn}
               </button>
             </div>
           )}

@@ -1,5 +1,10 @@
 import {
-  BUCKET_BY_ID,
+  AppLanguage,
+  getActiveLanguage,
+  LANGUAGE_BY_CODE,
+} from '../i18n/languages';
+import {resolveVaultName, TRANSLATIONS} from '../i18n/translations';
+import {
   BucketId,
   BudgetAppState,
   DEFAULT_PROFILE,
@@ -20,24 +25,41 @@ export function toBengaliDigits(value: string | number): string {
   return String(value).replace(/\d/g, (digit) => BN_DIGITS[Number(digit)] ?? digit);
 }
 
-export function formatNumber(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  const formatted = new Intl.NumberFormat('en-IN', {
-    maximumFractionDigits: 0,
-  }).format(safe);
-  return toBengaliDigits(formatted);
+export function formatDigit(
+  value: string | number,
+  lang: AppLanguage = getActiveLanguage()
+): string {
+  return lang === 'bn' ? toBengaliDigits(value) : String(value);
 }
 
-export function formatBDT(amount: number, masked = false): string {
+export function formatNumber(
+  amount: number,
+  lang: AppLanguage = getActiveLanguage()
+): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  if (lang === 'bn') {
+    const formatted = new Intl.NumberFormat('en-IN', {
+      maximumFractionDigits: 0,
+    }).format(safe);
+    return toBengaliDigits(formatted);
+  }
+  const locale = LANGUAGE_BY_CODE[lang]?.locale ?? 'en-US';
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(safe);
+}
+
+export function formatBDT(
+  amount: number,
+  masked = false,
+  lang: AppLanguage = getActiveLanguage()
+): string {
   if (masked) {
     return '৳ •••••';
   }
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  const formatted = new Intl.NumberFormat('en-IN', {
-    maximumFractionDigits: 0,
-  }).format(Math.abs(safe));
-  const bnFormatted = toBengaliDigits(formatted);
-  return safe < 0 ? `-৳ ${bnFormatted}` : `৳ ${bnFormatted}`;
+  const absFormatted = formatNumber(Math.abs(safe), lang);
+  return safe < 0 ? `-৳ ${absFormatted}` : `৳ ${absFormatted}`;
 }
 
 export function getTodayISODate(): string {
@@ -48,7 +70,10 @@ export function getTodayISODate(): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatBengaliDate(isoDate: string): string {
+export function formatBengaliDate(
+  isoDate: string,
+  lang: AppLanguage = getActiveLanguage()
+): string {
   if (!isoDate) return '';
   const parts = isoDate.split('-');
   if (parts.length !== 3) return isoDate;
@@ -56,8 +81,9 @@ export function formatBengaliDate(isoDate: string): string {
   const dateObj = new Date(y, m - 1, d);
   if (Number.isNaN(dateObj.getTime())) return isoDate;
 
+  const locale = LANGUAGE_BY_CODE[lang]?.locale ?? 'bn-BD';
   try {
-    return new Intl.DateTimeFormat('bn-BD', {
+    return new Intl.DateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -67,15 +93,19 @@ export function formatBengaliDate(isoDate: string): string {
   }
 }
 
-export function formatBengaliMonth(yearMonth: string): string {
+export function formatBengaliMonth(
+  yearMonth: string,
+  lang: AppLanguage = getActiveLanguage()
+): string {
   const parts = yearMonth.split('-');
   if (parts.length !== 2) return yearMonth;
   const [y, m] = parts.map(Number);
   const dateObj = new Date(y, m - 1, 1);
   if (Number.isNaN(dateObj.getTime())) return yearMonth;
 
+  const locale = LANGUAGE_BY_CODE[lang]?.locale ?? 'bn-BD';
   try {
-    return new Intl.DateTimeFormat('bn-BD', {
+    return new Intl.DateTimeFormat(locale, {
       month: 'long',
       year: 'numeric',
     }).format(dateObj);
@@ -397,23 +427,26 @@ function escapeCSVField(value: string): string {
 
 export function exportTransactionsToCSV(
   transactions: TransactionRecord[],
-  vaultConfig: VaultConfigMap = DEFAULT_VAULT_CONFIG
+  vaultConfig: VaultConfigMap = DEFAULT_VAULT_CONFIG,
+  lang: AppLanguage = getActiveLanguage()
 ): void {
-  const headers = ['তারিখ', 'ধরন', 'ভল্ট', 'বিবরণ / নোট', 'পরিমাণ (টাকা)'];
+  const dict = TRANSLATIONS[lang] ?? TRANSLATIONS.bn;
+  const headers = dict.transactions.csvHeaders;
 
   const rows = transactions.map((tx) => {
-    const bucketName = vaultConfig[tx.bucketId]?.name || BUCKET_BY_ID[tx.bucketId].name;
-    let typeLabel = 'খরচ';
-    let bucketLabel = `${BUCKET_BY_ID[tx.bucketId].orderLabel} ${bucketName}`;
+    const bucketName = resolveVaultName(vaultConfig, tx.bucketId, lang);
+    let typeLabel = dict.transactions.filterExpense;
+    let bucketLabel = resolveVaultName(vaultConfig, tx.bucketId, lang, {
+      withOrder: true,
+    });
 
     if (tx.type === 'transfer' && tx.toBucketId) {
-      const toName =
-        vaultConfig[tx.toBucketId]?.name || BUCKET_BY_ID[tx.toBucketId].name;
-      typeLabel = 'সমন্বয়';
+      const toName = resolveVaultName(vaultConfig, tx.toBucketId, lang);
+      typeLabel = dict.transactions.filterTransfer;
       bucketLabel = `${bucketName} → ${toName}`;
     } else if (tx.type === 'salary') {
-      typeLabel = 'মাসিক আয়';
-      bucketLabel = 'সকল ভল্ট';
+      typeLabel = dict.transactions.filterSalary;
+      bucketLabel = dict.transactions.allVaults;
     }
 
     return [
@@ -442,15 +475,16 @@ export async function compressProfileImage(
   maxDimension = 200,
   quality = 0.7
 ): Promise<string> {
+  const dict = TRANSLATIONS[getActiveLanguage()] ?? TRANSLATIONS.bn;
   if (!file.type.startsWith('image/')) {
-    throw new Error('দয়া করে একটি সঠিক ছবি (JPG, PNG বা WebP) নির্বাচন করুন।');
+    throw new Error(dict.profile.errInvalidImage);
   }
 
   const loadImage = (src: string): Promise<HTMLImageElement> =>
     new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('ছবিটি প্রসেস করা যায়নি।'));
+      img.onerror = () => reject(new Error(dict.profile.errProcessImage));
       img.src = src;
     });
 
@@ -469,7 +503,7 @@ export async function compressProfileImage(
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      throw new Error('ব্রাউজারে ছবি কম্প্রেশন সমর্থিত নয়।');
+      throw new Error(dict.profile.errCanvasUnsupported);
     }
 
     // Fill white background so transparent PNGs don't render black in JPEG

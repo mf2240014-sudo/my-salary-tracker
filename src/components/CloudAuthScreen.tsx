@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ChevronDown,
   Cloud,
   Eye,
   EyeOff,
@@ -18,6 +19,9 @@ import {
   registerWithEmail,
   sendResetPasswordEmail,
 } from '../firebase';
+import {useLanguage} from '../i18n/LanguageContext';
+import {tFormat} from '../i18n/translations';
+import {LanguageSelector} from './LanguageSelector';
 import {PublicFooter} from './PublicFooter';
 
 type AuthMode = 'login' | 'register';
@@ -27,7 +31,9 @@ interface CloudAuthScreenProps {
 }
 
 export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
+  const {language, t} = useLanguage();
   const [mode, setMode] = useState<AuthMode>('login');
+  const [showDetails, setShowDetails] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,7 +55,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
   };
 
   const applyFirebaseError = (err: unknown) => {
-    setError(mapFirebaseAuthError(err));
+    setError(mapFirebaseAuthError(err, language));
     const details = extractFirebaseErrorDetails(err);
     if (details.code || details.message) {
       setRawError(details);
@@ -84,17 +90,17 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError('দয়া করে একটি সঠিক ইমেইল ঠিকানা লিখুন।');
+      setError(t.auth.errInvalidEmail);
       return;
     }
 
     if (mode === 'register') {
       if (password.length < 6) {
-        setError('নিরাপত্তার জন্য পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।');
+        setError(t.auth.errWeakPassword);
         return;
       }
       if (password !== confirmPassword) {
-        setError('পাসওয়ার্ড দুটি মিলছে না। দয়া করে আবার যাচাই করুন।');
+        setError(t.auth.errPasswordMismatch);
         return;
       }
 
@@ -110,7 +116,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
     }
 
     if (!password) {
-      setError('দয়া করে আপনার পাসওয়ার্ড দিন।');
+      setError(t.auth.errMissingPassword);
       return;
     }
 
@@ -129,16 +135,14 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
     setInfoMessage('');
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError('পাসওয়ার্ড রিসেট লিংক পেতে আগে উপরের ঘরে আপনার ইমেইল ঠিকানাটি লিখুন।');
+      setError(t.auth.errResetNeedEmail);
       return;
     }
 
     setIsResetLoading(true);
     try {
       await sendResetPasswordEmail(trimmedEmail);
-      setInfoMessage(
-        `${trimmedEmail} ঠিকানায় পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার চেক করুন।`
-      );
+      setInfoMessage(tFormat(t.auth.resetEmailSent, {email: trimmedEmail}));
     } catch (err) {
       applyFirebaseError(err);
     } finally {
@@ -159,60 +163,83 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
         <div className="absolute top-1/3 right-1/6 w-[440px] h-[440px] rounded-full bg-cyan-500/10 blur-[140px]" />
       </div>
 
+      {/* Top Landing Header with Brand & Global Language Selector */}
+      <header className="relative z-20 border-b border-white/10 bg-[#070b14]/85 backdrop-blur-xl">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.35)]">
+              <div className="w-4 h-4 rounded-full border-2 border-emerald-400" />
+            </div>
+            <span className="text-base sm:text-lg font-bold text-white leading-[1.4] truncate whitespace-nowrap">
+              {t.appName}
+            </span>
+          </div>
+
+          <LanguageSelector />
+        </div>
+      </header>
+
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left Column: Cloud Welcome & Guest Demo */}
-          <section className="lg:col-span-6 flex flex-col justify-between rounded-3xl bg-[#0b1324]/85 backdrop-blur-xl border border-white/10 p-6 sm:p-8">
-            <div className="space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.35)]">
-                  <div className="w-5 h-5 rounded-full border-2 border-emerald-400" />
-                </div>
-                <span className="text-lg sm:text-xl font-bold text-white leading-[1.4]">
-                  অরবিটাল ওয়েলথ ভল্ট
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-xs sm:text-sm font-bold text-emerald-300 leading-[1.5]">
-                  অরবিটাল ওয়েলথ ভল্ট — ক্লাউড লগইন
-                </p>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white leading-[1.35] text-balance">
-                  আপনার স্যালারি, ৪টি ভল্ট ও দৈনিক হিসাব — এখন রিয়েল-টাইম ক্লাউড সিঙ্কে
-                </h1>
-                <p className="text-sm font-medium text-slate-300 leading-[1.6]">
-                  একবার Google বা ইমেইল দিয়ে লগইন করলেই মোবাইল, ল্যাপটপ কিংবা যেকোনো Chrome ব্রাউজারে আপনার সম্পূর্ণ হিসাব স্বয়ংক্রিয়ভাবে সিঙ্ক থাকবে।
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 pt-2 text-xs sm:text-sm font-medium text-slate-200 leading-[1.6]">
-                <li className="flex items-start gap-2.5">
-                  <Cloud className="w-4 h-4 text-cyan-300 shrink-0 mt-1" aria-hidden="true" />
-                  <span>যেকোনো ফোন বা কম্পিউটার থেকে লগইন করলেই সাথে সাথে আপনার সকল ভল্ট লোড হবে</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-1" aria-hidden="true" />
-                  <span>Firebase Cloud Auth &amp; Firestore দ্বারা আপনার নিজস্ব অ্যাকাউন্ট সুরক্ষিত</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-1" aria-hidden="true" />
-                  <span>এআই স্মার্ট মাসিক রিপোর্ট, সঞ্চয় লক্ষ্য, ধার-দেনা ও CSV/JSON ব্যাকআপ</span>
-                </li>
-              </ul>
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Column: Clean Headline, 1-Line Subtitle, Guest Demo Button & Collapsible More Details */}
+          <section className="lg:col-span-6 flex flex-col justify-center rounded-3xl bg-[#0b1324]/85 backdrop-blur-xl border border-white/10 p-6 sm:p-9 space-y-6">
+            <div className="space-y-3">
+              <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-bold text-white leading-[1.35] text-balance">
+                {t.auth.heroTitle}
+              </h1>
+              <p className="text-sm sm:text-base font-medium text-slate-300 leading-[1.6]">
+                {t.auth.heroSubtitle}
+              </p>
             </div>
 
-            {/* Guest / Demo Mode Button */}
-            <div className="mt-7 pt-5 border-t border-white/10 space-y-2.5">
+            <div className="space-y-2.5">
               <button
                 type="button"
                 onClick={onEnterGuestMode}
                 className="w-full min-h-[48px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.18)] transition-all cursor-pointer"
               >
-                <span>👀 অতিথি হিসেবে ডেমো দেখুন</span>
+                <span>{t.auth.guestDemoBtn}</span>
               </button>
               <p className="text-xs text-slate-400 text-center leading-[1.5]">
-                লগইন ছাড়াই এক ক্লিকে সম্পূর্ণ ড্যাশবোর্ড ঘুরে দেখুন
+                {t.auth.guestDemoHint}
               </p>
+            </div>
+
+            {/* Collapsible More Details Toggle */}
+            <div className="pt-2 border-t border-white/10">
+              <button
+                type="button"
+                aria-expanded={showDetails}
+                onClick={() => setShowDetails((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 min-h-[36px] text-xs sm:text-sm font-semibold text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
+              >
+                <span>
+                  {showDetails ? t.auth.moreDetailsHide : t.auth.moreDetailsShow}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    showDetails ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {showDetails && (
+                <ul className="mt-3 space-y-2.5 text-xs sm:text-sm font-medium text-slate-200 leading-[1.6]">
+                  <li className="flex items-start gap-2.5">
+                    <Cloud className="w-4 h-4 text-cyan-300 shrink-0 mt-1" aria-hidden="true" />
+                    <span>{t.auth.featureCloudSync}</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-1" aria-hidden="true" />
+                    <span>{t.auth.featureFirebaseSecurity}</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-1" aria-hidden="true" />
+                    <span>{t.auth.featureAISmartReport}</span>
+                  </li>
+                </ul>
+              )}
             </div>
           </section>
 
@@ -221,10 +248,10 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
             <div>
               <div className="mb-5">
                 <h2 className="text-lg sm:text-xl font-bold text-white leading-[1.4]">
-                  অরবিটাল ওয়েলথ ভল্ট — ক্লাউড লগইন
+                  {t.auth.cardTitle}
                 </h2>
                 <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5] mt-1">
-                  নিরাপদ ক্লাউড সিঙ্ক শুরু করতে লগইন করুন অথবা নতুন অ্যাকাউন্ট খুলুন
+                  {t.auth.cardSubtitle}
                 </p>
               </div>
 
@@ -258,9 +285,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   />
                 </svg>
                 <span>
-                  {isGoogleLoading
-                    ? 'Google-এ সংযুক্ত হচ্ছে...'
-                    : 'Google দিয়ে ১-ক্লিকে লগইন করুন'}
+                  {isGoogleLoading ? t.auth.googleLoading : t.auth.googleBtn}
                 </span>
               </button>
 
@@ -268,7 +293,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
               <div className="my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-white/10" />
                 <span className="text-xs font-medium text-slate-400">
-                  অথবা ইমেইল ব্যবহার করুন
+                  {t.auth.orEmailDivider}
                 </span>
                 <div className="h-px flex-1 bg-white/10" />
               </div>
@@ -276,7 +301,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
               {/* Email / Password Tabs */}
               <div
                 role="tablist"
-                aria-label="ইমেইল লগইন অথবা রেজিস্ট্রেশন"
+                aria-label={t.auth.tabsAria}
                 className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#070b14] border border-white/10"
               >
                 <button
@@ -291,7 +316,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   }`}
                 >
                   <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>লগইন (Login)</span>
+                  <span>{t.auth.loginTab}</span>
                 </button>
 
                 <button
@@ -306,7 +331,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   }`}
                 >
                   <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>নতুন অ্যাকাউন্ট (Register)</span>
+                  <span>{t.auth.registerTab}</span>
                 </button>
               </div>
 
@@ -317,7 +342,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                       htmlFor="cloud-name"
                       className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
                     >
-                      আপনার নাম (ঐচ্ছিক)
+                      {t.auth.nameLabel}
                     </label>
                     <input
                       id="cloud-name"
@@ -327,7 +352,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         setName(e.target.value);
                         clearErrors();
                       }}
-                      placeholder="যেমন: তানভীর আহমেদ"
+                      placeholder={t.auth.namePlaceholder}
                       className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
                     />
                   </div>
@@ -338,7 +363,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                     htmlFor="cloud-email"
                     className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
                   >
-                    ইমেইল ঠিকানা
+                    {t.auth.emailLabel}
                   </label>
                   <div className="relative">
                     <Mail
@@ -355,7 +380,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         clearErrors();
                         setInfoMessage('');
                       }}
-                      placeholder="name@example.com"
+                      placeholder={t.auth.emailPlaceholder}
                       className="w-full min-h-[44px] pl-10 pr-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
                     />
                   </div>
@@ -367,7 +392,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                       htmlFor="cloud-password"
                       className="block text-sm font-semibold text-slate-200 leading-[1.5]"
                     >
-                      পাসওয়ার্ড
+                      {t.auth.passwordLabel}
                     </label>
                     {mode === 'login' && (
                       <button
@@ -376,7 +401,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         disabled={busy}
                         className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline-offset-2 hover:underline cursor-pointer disabled:opacity-60"
                       >
-                        {isResetLoading ? 'পাঠানো হচ্ছে...' : 'পাসওয়ার্ড ভুলে গেছেন?'}
+                        {isResetLoading ? t.auth.sendingReset : t.auth.forgotPasswordBtn}
                       </button>
                     )}
                   </div>
@@ -393,14 +418,20 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         clearErrors();
                       }}
                       placeholder={
-                        mode === 'register' ? 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড' : 'আপনার পাসওয়ার্ড দিন'
+                        mode === 'register'
+                          ? t.auth.passwordPlaceholderRegister
+                          : t.auth.passwordPlaceholderLogin
                       }
                       className="w-full min-h-[44px] pl-3.5 pr-10 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((p) => !p)}
-                      aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                      aria-label={
+                        showPassword
+                          ? t.auth.hidePasswordAria
+                          : t.auth.showPasswordAria
+                      }
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                     >
                       {showPassword ? (
@@ -418,7 +449,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                       htmlFor="cloud-confirm-password"
                       className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
                     >
-                      পাসওয়ার্ড নিশ্চিত করুন
+                      {t.auth.confirmPasswordLabel}
                     </label>
                     <input
                       id="cloud-confirm-password"
@@ -429,7 +460,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         setConfirmPassword(e.target.value);
                         clearErrors();
                       }}
-                      placeholder="পুনরায় পাসওয়ার্ড লিখুন"
+                      placeholder={t.auth.confirmPasswordPlaceholder}
                       className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
                     />
                   </div>
@@ -478,13 +509,15 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   {mode === 'login' ? (
                     <>
                       <LogIn className="w-4 h-4" aria-hidden="true" />
-                      <span>{isEmailLoading ? 'লগইন হচ্ছে...' : 'লগইন করুন'}</span>
+                      <span>{isEmailLoading ? t.auth.loggingIn : t.auth.loginSubmit}</span>
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4" aria-hidden="true" />
                       <span>
-                        {isEmailLoading ? 'অ্যাকাউন্ট তৈরি হচ্ছে...' : 'নতুন অ্যাকাউন্ট তৈরি করুন'}
+                        {isEmailLoading
+                          ? t.auth.creatingAccount
+                          : t.auth.registerSubmit}
                       </span>
                     </>
                   )}
@@ -493,7 +526,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/10 text-xs text-slate-400 text-center leading-[1.5]">
-              আপনার সকল বাজেট ও সঞ্চয়ের তথ্য রিয়েল-টাইমে আপনার নিজস্ব ক্লাউড অ্যাকাউন্টে সংরক্ষিত থাকে।
+              {t.auth.footerSecurityNote}
             </div>
           </section>
         </div>

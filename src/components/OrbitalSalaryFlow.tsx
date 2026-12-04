@@ -1,4 +1,6 @@
 import {Home, Pencil, PiggyBank, Utensils, Wallet} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName, tFormat} from '../i18n/translations';
 import {
   BucketId,
   BucketsMap,
@@ -30,6 +32,8 @@ export function OrbitalSalaryFlow({
   onTransferHomeAndSavings,
   onQuickVaultExpense,
 }: OrbitalSalaryFlowProps) {
+  const {language, t} = useLanguage();
+
   const overtime =
     Math.max(0, setup.offDaysCount) * Math.max(0, setup.offDayRate);
   const configuredTotal = Math.max(0, setup.basicSalary) + overtime;
@@ -43,6 +47,14 @@ export function OrbitalSalaryFlow({
   const savingsPct = Math.min(100, Math.max(0, Math.round(setup.savingsPercent)));
   const personalPct = 100 - savingsPct;
 
+  const homeName = resolveVaultName(vaultConfig, 'home', language);
+  const homeShort = resolveVaultName(vaultConfig, 'home', language, {short: true});
+  const officeName = resolveVaultName(vaultConfig, 'officeFood', language);
+  const savingsName = resolveVaultName(vaultConfig, 'savings', language);
+  const savingsShort = resolveVaultName(vaultConfig, 'savings', language, {short: true});
+  const personalName = resolveVaultName(vaultConfig, 'personal', language);
+  const personalShort = resolveVaultName(vaultConfig, 'personal', language, {short: true});
+
   const getRemainingPct = (allocated: number, spent: number) => {
     if (allocated <= 0) return 0;
     return Math.min(100, Math.max(0, Math.round(((allocated - spent) / allocated) * 100)));
@@ -50,7 +62,7 @@ export function OrbitalSalaryFlow({
 
   return (
     <section
-      aria-label="অরবিটাল স্যালারি ফ্লো"
+      aria-label={t.vaults.orbitalAria}
       className="relative rounded-3xl bg-[#0b1222]/80 border border-white/10 p-4 sm:p-6 lg:p-8 overflow-hidden"
     >
       {/* Subtle Ambient Corner Glows */}
@@ -95,7 +107,6 @@ export function OrbitalSalaryFlow({
           </filter>
         </defs>
 
-        {/* Top-Left Violet Connector: Hub Left Edge (405, 195) -> Home Card Inner Edge (322, 102) */}
         <path
           id="path-home"
           d="M 405 192 C 370 192, 362 102, 322 102"
@@ -120,7 +131,6 @@ export function OrbitalSalaryFlow({
           </animateMotion>
         </circle>
 
-        {/* Bottom-Left Emerald Connector: Hub Left Edge (405, 208) -> Savings Card Inner Edge (322, 298) */}
         <path
           id="path-savings"
           d="M 405 208 C 370 208, 362 298, 322 298"
@@ -145,7 +155,6 @@ export function OrbitalSalaryFlow({
           </animateMotion>
         </circle>
 
-        {/* Top-Right Amber Connector: Hub Right Edge (595, 192) -> Office Food Card Inner Edge (678, 102) */}
         <path
           id="path-food"
           d="M 595 192 C 630 192, 638 102, 678 102"
@@ -170,7 +179,6 @@ export function OrbitalSalaryFlow({
           </animateMotion>
         </circle>
 
-        {/* Bottom-Right Cyan Connector: Hub Right Edge (595, 208) -> Personal Card Inner Edge (678, 298) */}
         <path
           id="path-personal"
           d="M 595 208 C 630 208, 638 298, 678 298"
@@ -198,9 +206,9 @@ export function OrbitalSalaryFlow({
 
       {/* Orbital Grid: 2 Left Cards — Center Reactor Circle — 2 Right Cards */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-        {/* Left Column Vaults (Desktop cols 1-4) */}
+        {/* Left Column Vaults */}
         <div className="order-2 lg:order-1 lg:col-span-4 space-y-5">
-          {/* 1. Home Vault (Violet Radial Glow) */}
+          {/* 1. Home Vault */}
           <article
             style={{
               background:
@@ -214,14 +222,14 @@ export function OrbitalSalaryFlow({
                   <Home className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-white leading-[1.5] truncate">
-                  ১. {vaultConfig.home.name}
+                  {t.vaults.order1} {homeName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => onEditVault('home')}
-                aria-label={`${vaultConfig.home.name} এডিট করুন`}
-                title="নাম ও কুইক বাটন এডিট করুন"
+                aria-label={tFormat(t.vaults.editVaultAria, {name: homeName})}
+                title={t.vaults.editVaultTitle}
                 className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -234,25 +242,33 @@ export function OrbitalSalaryFlow({
                   homeRemaining < 0 ? 'text-rose-400' : 'text-white'
                 }`}
               >
-                {formatBDT(homeRemaining, privacyMasked)}
+                {formatBDT(homeRemaining, privacyMasked, language)}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => onTransferHomeAndSavings('toHome')}
-                  title={`${vaultConfig.savings.shortName} থেকে ১,০০০ টাকা ${vaultConfig.home.shortName}-এ আনুন`}
+                  title={tFormat(t.vaults.transferToHomeTitle, {
+                    from: savingsShort,
+                    amount: formatBDT(1000, false, language),
+                    to: homeShort,
+                  })}
                   className="min-h-[34px] px-2.5 py-1 text-xs font-bold font-num rounded-lg bg-violet-500/25 hover:bg-violet-500/40 text-violet-100 border border-violet-400/45 transition-colors cursor-pointer"
                 >
-                  +১,০০০
+                  +{formatNumber(1000, language)}
                 </button>
                 <button
                   type="button"
                   onClick={() => onTransferHomeAndSavings('toSavings')}
-                  title={`${vaultConfig.home.shortName} থেকে ১,০০০ টাকা ${vaultConfig.savings.shortName}-এ পাঠান`}
+                  title={tFormat(t.vaults.transferToSavingsTitle, {
+                    from: homeShort,
+                    amount: formatBDT(1000, false, language),
+                    to: savingsShort,
+                  })}
                   className="min-h-[34px] px-2.5 py-1 text-xs font-bold font-num rounded-lg bg-white/8 hover:bg-violet-500/25 text-slate-200 border border-white/15 transition-colors cursor-pointer"
                 >
-                  -১,০০০
+                  -{formatNumber(1000, language)}
                 </button>
               </div>
             </div>
@@ -264,10 +280,13 @@ export function OrbitalSalaryFlow({
                     key={amt}
                     type="button"
                     onClick={() => onQuickVaultExpense('home', amt)}
-                    title={`${vaultConfig.home.name} থেকে ${formatBDT(amt)} খরচ যোগ করুন`}
+                    title={tFormat(t.vaults.quickExpenseTitle, {
+                      name: homeName,
+                      amount: formatBDT(amt, false, language),
+                    })}
                     className="min-h-[30px] px-2.5 py-0.5 text-xs font-bold font-num rounded-full bg-violet-500/20 hover:bg-violet-500/40 text-violet-100 border border-violet-400/45 transition-colors cursor-pointer"
                   >
-                    -{formatNumber(amt)}
+                    -{formatNumber(amt, language)}
                   </button>
                 ))}
               </div>
@@ -283,7 +302,7 @@ export function OrbitalSalaryFlow({
             </div>
           </article>
 
-          {/* 3. Main Savings Vault (Emerald Radial Glow) */}
+          {/* 3. Main Savings Vault */}
           <article
             style={{
               background:
@@ -297,14 +316,14 @@ export function OrbitalSalaryFlow({
                   <PiggyBank className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-white leading-[1.5] truncate">
-                  ৩. {vaultConfig.savings.name}
+                  {t.vaults.order3} {savingsName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => onEditVault('savings')}
-                aria-label={`${vaultConfig.savings.name} এডিট করুন`}
-                title="নাম ও কুইক বাটন এডিট করুন"
+                aria-label={tFormat(t.vaults.editVaultAria, {name: savingsName})}
+                title={t.vaults.editVaultTitle}
                 className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -318,10 +337,12 @@ export function OrbitalSalaryFlow({
                     savingsRemaining < 0 ? 'text-rose-400' : 'text-emerald-300'
                   }`}
                 >
-                  {formatBDT(savingsRemaining, privacyMasked)}
+                  {formatBDT(savingsRemaining, privacyMasked, language)}
                 </div>
                 <p className="text-xs font-medium text-slate-200 leading-[1.5] mt-1">
-                  বাকি টাকার {formatNumber(savingsPct)}% সঞ্চয়
+                  {tFormat(t.vaults.remainingPctSavings, {
+                    pct: formatNumber(savingsPct, language),
+                  })}
                 </p>
               </div>
 
@@ -332,10 +353,13 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('savings', amt)}
-                      title={`${vaultConfig.savings.name} থেকে ${formatBDT(amt)} খরচ যোগ করুন`}
+                      title={tFormat(t.vaults.quickExpenseTitle, {
+                        name: savingsName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       className="min-h-[32px] px-2.5 py-1 text-xs font-bold font-num rounded-full bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/45 transition-colors cursor-pointer"
                     >
-                      -{formatNumber(amt)}
+                      -{formatNumber(amt, language)}
                     </button>
                   ))}
                 </div>
@@ -353,10 +377,9 @@ export function OrbitalSalaryFlow({
           </article>
         </div>
 
-        {/* Center Glowing Perfect Circle Reactor Hub (Desktop cols 5-8) */}
+        {/* Center Glowing Perfect Circle Reactor Hub */}
         <div className="order-1 lg:order-2 lg:col-span-4 flex items-center justify-center py-3 lg:py-0">
           <div className="relative flex items-center justify-center w-64 h-64 aspect-square shrink-0">
-            {/* Rotating Outer Orbit Ring with Glowing Dots */}
             <div
               className="absolute inset-0 rounded-full border border-cyan-400/25 animate-orbital-spin pointer-events-none"
               aria-hidden="true"
@@ -367,40 +390,41 @@ export function OrbitalSalaryFlow({
               <span className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.95)]" />
             </div>
 
-            {/* Perfect Circular Hub with Double Neon Emerald-Cyan Ring */}
             <button
               type="button"
               onClick={onOpenIncomeSetup}
-              title="মাসিক আয় সেটআপ খুলুন"
+              title={t.vaults.openIncomeSetupTitle}
               className="group relative w-56 h-56 aspect-square shrink-0 rounded-full bg-[#091326]/95 backdrop-blur-xl border-2 border-emerald-400/80 shadow-[0_0_50px_rgba(16,185,129,0.36),inset_0_0_32px_rgba(6,182,212,0.2)] hover:border-cyan-300 hover:shadow-[0_0_60px_rgba(6,182,212,0.5)] transition-all duration-200 flex flex-col items-center justify-center px-5 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
-              {/* Inner Neon Ring */}
               <span
                 className="pointer-events-none absolute inset-2.5 rounded-full border border-cyan-400/45 shadow-[inset_0_0_14px_rgba(6,182,212,0.22)]"
                 aria-hidden="true"
               />
 
               <span className="relative text-xs font-semibold text-emerald-300 leading-[1.5]">
-                মোট মাসিক আয়
+                {t.vaults.totalMonthlyIncome}
               </span>
               <span className="relative text-3xl sm:text-[2rem] font-bold text-white font-num leading-[1.35] mt-1">
-                {formatBDT(hubAmount, privacyMasked)}
+                {formatBDT(hubAmount, privacyMasked, language)}
               </span>
               <span className="relative text-xs font-medium text-slate-200 leading-[1.5] mt-1.5">
                 {privacyMasked
-                  ? 'বেসিক ••••• + অফ-ডে ••••'
-                  : `বেসিক ${formatNumber(setup.basicSalary)} + অফ-ডে ${formatNumber(overtime)}`}
+                  ? t.vaults.basicAndOvertimeMasked
+                  : tFormat(t.vaults.basicAndOvertime, {
+                      basic: formatNumber(setup.basicSalary, language),
+                      overtime: formatNumber(overtime, language),
+                    })}
               </span>
               <span className="relative mt-2 text-[11px] font-semibold text-cyan-300/95 group-hover:text-cyan-200 transition-colors">
-                পরিবর্তন করতে ক্লিক করুন
+                {t.vaults.clickToChange}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Right Column Vaults (Desktop cols 9-12) */}
+        {/* Right Column Vaults */}
         <div className="order-3 lg:order-3 lg:col-span-4 space-y-5">
-          {/* 2. Office Food Vault (Warm Amber/Gold Radial Glow) */}
+          {/* 2. Office Food Vault */}
           <article
             style={{
               background:
@@ -414,14 +438,14 @@ export function OrbitalSalaryFlow({
                   <Utensils className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-white leading-[1.5] truncate">
-                  ২. {vaultConfig.officeFood.name}
+                  {t.vaults.order2} {officeName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => onEditVault('officeFood')}
-                aria-label={`${vaultConfig.officeFood.name} এডিট করুন`}
-                title="নাম ও কুইক বাটন এডিট করুন"
+                aria-label={tFormat(t.vaults.editVaultAria, {name: officeName})}
+                title={t.vaults.editVaultTitle}
                 className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -434,7 +458,7 @@ export function OrbitalSalaryFlow({
                   officeRemaining < 0 ? 'text-rose-400' : 'text-amber-300'
                 }`}
               >
-                {formatBDT(officeRemaining, privacyMasked)}
+                {formatBDT(officeRemaining, privacyMasked, language)}
               </div>
 
               {vaultConfig.officeFood.quickAmounts.length > 0 && (
@@ -444,10 +468,13 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('officeFood', amt)}
-                      title={`${vaultConfig.officeFood.name} থেকে ${formatBDT(amt)} খরচ যোগ করুন`}
+                      title={tFormat(t.vaults.quickExpenseTitle, {
+                        name: officeName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       className="min-h-[34px] px-2.5 py-1 text-xs font-bold font-num rounded-full bg-amber-500/20 hover:bg-amber-500/40 text-amber-100 border border-amber-400/45 transition-colors cursor-pointer"
                     >
-                      -{formatNumber(amt)}
+                      -{formatNumber(amt, language)}
                     </button>
                   ))}
                 </div>
@@ -467,7 +494,7 @@ export function OrbitalSalaryFlow({
             </div>
           </article>
 
-          {/* 4. Personal Expenses Vault (Cyan Radial Glow) */}
+          {/* 4. Personal Expenses Vault */}
           <article
             style={{
               background:
@@ -481,14 +508,14 @@ export function OrbitalSalaryFlow({
                   <Wallet className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-white leading-[1.5] truncate">
-                  ৪. {vaultConfig.personal.name}
+                  {t.vaults.order4} {personalName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => onEditVault('personal')}
-                aria-label={`${vaultConfig.personal.name} এডিট করুন`}
-                title="নাম ও কুইক বাটন এডিট করুন"
+                aria-label={tFormat(t.vaults.editVaultAria, {name: personalName})}
+                title={t.vaults.editVaultTitle}
                 className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -502,10 +529,13 @@ export function OrbitalSalaryFlow({
                     personalRemaining < 0 ? 'text-rose-400' : 'text-cyan-300'
                   }`}
                 >
-                  {formatBDT(personalRemaining, privacyMasked)}
+                  {formatBDT(personalRemaining, privacyMasked, language)}
                 </div>
                 <p className="text-xs font-medium text-slate-200 leading-[1.5] mt-1">
-                  বাকি টাকার {formatNumber(personalPct)}% {vaultConfig.personal.shortName}
+                  {tFormat(t.vaults.remainingPctOther, {
+                    pct: formatNumber(personalPct, language),
+                    name: personalShort,
+                  })}
                 </p>
               </div>
 
@@ -516,10 +546,13 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('personal', amt)}
-                      title={`${vaultConfig.personal.name} থেকে ${formatBDT(amt)} খরচ যোগ করুন`}
+                      title={tFormat(t.vaults.quickExpenseTitle, {
+                        name: personalName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       className="min-h-[32px] px-2.5 py-1 text-xs font-bold font-num rounded-full bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-100 border border-cyan-400/45 transition-colors cursor-pointer"
                     >
-                      -{formatNumber(amt)}
+                      -{formatNumber(amt, language)}
                     </button>
                   ))}
                 </div>

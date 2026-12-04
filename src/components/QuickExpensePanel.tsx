@@ -1,10 +1,11 @@
 import {MinusCircle} from 'lucide-react';
 import {useEffect, useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName} from '../i18n/translations';
 import {
   BUCKET_LIST,
   BucketId,
   BucketsMap,
-  getVaultDisplayName,
   VaultConfigMap,
 } from '../types/budget';
 import {formatBDT, getTodayISODate} from '../utils/format';
@@ -33,6 +34,7 @@ export function QuickExpensePanel({
   amountInputRef,
   onAddExpense,
 }: QuickExpensePanelProps) {
+  const {language, t} = useLanguage();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -45,13 +47,13 @@ export function QuickExpensePanel({
     e.preventDefault();
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('দয়া করে ০-এর চেয়ে বেশি টাকার পরিমাণ লিখুন।');
+      setError(t.quickExpense.errInvalidAmount);
       return;
     }
 
     onAddExpense({
       bucketId: selectedBucket,
-      note: note.trim() || 'দৈনন্দিন খরচ',
+      note: note.trim() || t.quickExpense.defaultNote,
       amount: Math.round(numericAmount),
       date: getTodayISODate(),
     });
@@ -64,15 +66,15 @@ export function QuickExpensePanel({
   return (
     <section
       id="daily-expense"
-      aria-label="প্রতিদিনের খরচ যোগ করুন"
+      aria-label={t.quickExpense.title}
       className="h-full rounded-2xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6 flex flex-col justify-between"
     >
       <div className="pb-4 border-b border-white/10">
         <h2 className="text-base sm:text-lg font-bold text-white leading-[1.5]">
-          প্রতিদিনের খরচ যোগ করুন
+          {t.quickExpense.title}
         </h2>
         <p className="text-xs font-medium text-slate-300 leading-[1.5]">
-          যেকোনো ভল্ট বেছে নিয়ে তাৎক্ষণিক খরচ বিয়োগ করুন
+          {t.quickExpense.subtitle}
         </p>
       </div>
 
@@ -83,7 +85,7 @@ export function QuickExpensePanel({
               htmlFor="vault-select"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              ভল্ট নির্বাচন করুন
+              {t.quickExpense.selectVaultLabel}
             </label>
             <select
               id="vault-select"
@@ -95,7 +97,8 @@ export function QuickExpensePanel({
                 const rem = buckets[b.id].allocated - buckets[b.id].spent;
                 return (
                   <option key={b.id} value={b.id} className="bg-[#0b1120] text-white">
-                    {getVaultDisplayName(vaultConfig, b.id, true)} ({formatBDT(rem, privacyMasked)})
+                    {resolveVaultName(vaultConfig, b.id, language, {withOrder: true})} (
+                    {formatBDT(rem, privacyMasked, language)})
                   </option>
                 );
               })}
@@ -107,7 +110,7 @@ export function QuickExpensePanel({
               htmlFor="quick-expense-amount"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              টাকার পরিমাণ ৳
+              {t.quickExpense.amountLabel}
             </label>
             <input
               ref={amountInputRef}
@@ -116,7 +119,7 @@ export function QuickExpensePanel({
               inputMode="numeric"
               min={1}
               value={amount}
-              placeholder="যেমন: ১৫০"
+              placeholder={t.quickExpense.amountPlaceholder}
               onChange={(e) => setAmount(e.target.value)}
               className="w-full min-h-[44px] px-3.5 py-2 bg-[#080d1a] border border-white/15 rounded-xl text-white placeholder:text-slate-400 font-num focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400"
             />
@@ -127,13 +130,13 @@ export function QuickExpensePanel({
               htmlFor="quick-expense-note"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              বিবরণ যেমন: দুপুরের খাবার, বাসায় পাঠানো
+              {t.quickExpense.noteLabel}
             </label>
             <input
               id="quick-expense-note"
               type="text"
               value={note}
-              placeholder="বিবরণ লিখুন..."
+              placeholder={t.quickExpense.notePlaceholder}
               onChange={(e) => setNote(e.target.value)}
               className="w-full min-h-[44px] px-3.5 py-2 bg-[#080d1a] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400"
             />
@@ -154,7 +157,7 @@ export function QuickExpensePanel({
           className="mt-2 w-full min-h-[48px] px-4 py-3 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_24px_rgba(16,185,129,0.35)] transition-all cursor-pointer"
         >
           <MinusCircle className="w-5 h-5" aria-hidden="true" />
-          <span>ভল্ট থেকে বিয়োগ করুন</span>
+          <span>{t.quickExpense.submitBtn}</span>
         </button>
       </form>
     </section>

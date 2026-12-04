@@ -1,4 +1,6 @@
 import {Sparkles, TrendingUp, X} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName, tFormat} from '../i18n/translations';
 import {BucketsMap, LoanRecord, VaultConfigMap} from '../types/budget';
 import {formatBDT, formatNumber} from '../utils/format';
 
@@ -12,23 +14,6 @@ interface AISmartReportModalProps {
   privacyMasked: boolean;
 }
 
-function toBengaliLocative(label: string): string {
-  const trimmed = label.trim();
-  if (!trimmed) return '';
-  const lastChar = trimmed.slice(-1);
-
-  if (lastChar === 'া') {
-    return `${trimmed}য়`;
-  }
-  if (/^[িীুূৃেৈোৌইঈউঊএঐওঔয়]$/.test(lastChar)) {
-    return `${trimmed}তে`;
-  }
-  if (/^[\u0995-\u09B9\u09DC\u09DD\u09CE]$/.test(lastChar)) {
-    return `${trimmed}ে`;
-  }
-  return `${trimmed}-এ`;
-}
-
 export function AISmartReportModal({
   isOpen,
   onClose,
@@ -38,13 +23,12 @@ export function AISmartReportModal({
   loans,
   privacyMasked,
 }: AISmartReportModalProps) {
+  const {language, t} = useLanguage();
   if (!isOpen) return null;
 
-  const officeFoodName = vaultConfig.officeFood.name || 'অফিস খাবার';
-  const personalName = vaultConfig.personal.name || 'নিজের হাতখরচ';
-  const savingsName = vaultConfig.savings.name || 'মূল সঞ্চয়';
-  const officeFoodLocative = toBengaliLocative(officeFoodName);
-  const personalLocative = toBengaliLocative(personalName);
+  const officeFoodName = resolveVaultName(vaultConfig, 'officeFood', language);
+  const personalName = resolveVaultName(vaultConfig, 'personal', language);
+  const savingsName = resolveVaultName(vaultConfig, 'savings', language);
 
   const totalAllocated =
     buckets.home.allocated +
@@ -73,7 +57,6 @@ export function AISmartReportModal({
     buckets.savings.allocated - buckets.savings.spent
   );
 
-  // Days remaining in current month (inclusive of today)
   const now = new Date();
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
@@ -91,7 +74,6 @@ export function AISmartReportModal({
       ? Math.min(100, Math.round((savingsRemaining / savingsGoal) * 100))
       : 0;
 
-  // Projected end-of-month savings: Main Savings + 35% of currently unspent food/personal buffer
   const projectedSavings =
     savingsRemaining + Math.round((officeFoodRemaining + personalRemaining) * 0.35);
 
@@ -105,10 +87,10 @@ export function AISmartReportModal({
 
   const healthHeadline =
     totalRemaining < 0
-      ? 'সতর্কতা: কিছু ভল্টে বাজেট অতিক্রম হয়েছে'
+      ? t.aiReport.healthOver
       : savingsRatePct >= 15
-        ? 'চমৎকার আর্থিক শৃঙ্খলা! আপনার সঞ্চয়ের হার বেশ শক্তিশালী।'
-        : 'বাজেট স্থিতিশীল আছে — খরচ নিয়ন্ত্রণে রাখলে সঞ্চয় আরও বাড়বে।';
+        ? t.aiReport.healthStrong
+        : t.aiReport.healthStable;
 
   return (
     <div
@@ -128,10 +110,10 @@ export function AISmartReportModal({
                 id="ai-report-title"
                 className="text-lg sm:text-xl font-bold text-white leading-[1.6]"
               >
-                এআই স্মার্ট মাসিক রিপোর্ট ও পরামর্শ
+                {t.aiReport.title}
               </h2>
               <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.6]">
-                আপনার ৪টি ভল্টের বর্তমান অবস্থা ও ব্যয়ের গতির তাৎক্ষণিক বিশ্লেষণ
+                {t.aiReport.subtitle}
               </p>
             </div>
           </div>
@@ -139,7 +121,7 @@ export function AISmartReportModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="বন্ধ করুন"
+            aria-label={t.close}
             className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -154,19 +136,11 @@ export function AISmartReportModal({
               <span>{healthHeadline}</span>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-200 leading-[1.6] mt-1.5">
-              এই মাসে মোট বরাদ্দ{' '}
-              <strong className="text-white font-num">
-                {formatBDT(totalAllocated, privacyMasked)}
-              </strong>
-              -এর মধ্যে এখন পর্যন্ত খরচ হয়েছে{' '}
-              <strong className="text-amber-300 font-num">
-                {formatBDT(totalSpent, privacyMasked)}
-              </strong>{' '}
-              এবং অবশিষ্ট রয়েছে{' '}
-              <strong className="text-emerald-300 font-num">
-                {formatBDT(totalRemaining, privacyMasked)}
-              </strong>
-              ।
+              {tFormat(t.aiReport.summarySentence, {
+                allocated: formatBDT(totalAllocated, privacyMasked, language),
+                spent: formatBDT(totalSpent, privacyMasked, language),
+                remaining: formatBDT(totalRemaining, privacyMasked, language),
+              })}
             </p>
           </div>
 
@@ -174,76 +148,75 @@ export function AISmartReportModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
               <span className="text-xs font-semibold text-slate-300 leading-[1.6] block">
-                মোট আয়ের তুলনায় সঞ্চয়
+                {t.aiReport.cardSavingsRateTitle}
               </span>
               <span className="text-2xl font-bold text-emerald-300 font-num block mt-1">
-                {formatNumber(savingsRatePct)}%
+                {formatNumber(savingsRatePct, language)}%
               </span>
               <span className="text-xs font-medium text-slate-300 leading-[1.6] block mt-1">
-                লক্ষ্যমাত্রার {formatNumber(goalProgressPct)}% পূর্ণ
+                {tFormat(t.aiReport.cardGoalProgress, {
+                  pct: formatNumber(goalProgressPct, language),
+                })}
               </span>
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
               <span className="text-xs font-semibold text-slate-300 leading-[1.6] block">
-                দৈনিক {officeFoodName} সীমা (বাকি {formatNumber(daysLeft)} দিন)
+                {tFormat(t.aiReport.cardDailyFoodTitle, {
+                  name: officeFoodName,
+                  days: formatNumber(daysLeft, language),
+                })}
               </span>
               <span className="text-2xl font-bold text-amber-300 font-num block mt-1">
-                {formatBDT(dailyOfficeAllowance, privacyMasked)}
+                {formatBDT(dailyOfficeAllowance, privacyMasked, language)}
               </span>
               <span className="text-xs font-medium text-slate-300 leading-[1.6] block mt-1">
-                প্রতিদিন {officeFoodLocative} খরচযোগ্য
+                {tFormat(t.aiReport.cardDailyFoodSub, {name: officeFoodName})}
               </span>
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
               <span className="text-xs font-semibold text-slate-300 leading-[1.6] block">
-                দৈনিক {personalName} সীমা
+                {tFormat(t.aiReport.cardDailyPersonalTitle, {name: personalName})}
               </span>
               <span className="text-2xl font-bold text-cyan-300 font-num block mt-1">
-                {formatBDT(dailyPersonalAllowance, privacyMasked)}
+                {formatBDT(dailyPersonalAllowance, privacyMasked, language)}
               </span>
               <span className="text-xs font-medium text-slate-300 leading-[1.6] block mt-1">
-                মাস শেষ পর্যন্ত প্রতিদিন ব্যবহারযোগ্য
+                {t.aiReport.cardDailyPersonalSub}
               </span>
             </div>
           </div>
 
-          {/* Personalized Bengali Recommendations */}
+          {/* Personalized Recommendations */}
           <div className="rounded-2xl bg-[#070b14]/80 border border-white/10 p-4 space-y-2.5">
             <h3 className="text-sm font-bold text-white leading-[1.6]">
-              ব্যক্তিগত আর্থিক পরামর্শ ও মাস শেষের পূর্বাভাস
+              {t.aiReport.adviceTitle}
             </h3>
             <ul className="space-y-2 text-xs sm:text-sm font-medium text-slate-200 leading-[1.6]">
               <li>
-                • বর্তমান গতির ওপর ভিত্তি করে মাস শেষে আপনার সম্ভাব্য মোট সঞ্চয় দাঁড়াতে পারে প্রায়{' '}
-                <strong className="text-emerald-300 font-num">
-                  {formatBDT(projectedSavings, privacyMasked)}
-                </strong>
-                ।
+                •{' '}
+                {tFormat(t.aiReport.adviceProjected, {
+                  amount: formatBDT(projectedSavings, privacyMasked, language),
+                })}
               </li>
               <li>
-                • {officeFoodLocative} দৈনিক{' '}
-                <strong className="text-amber-300 font-num">
-                  {formatBDT(dailyOfficeAllowance, privacyMasked)}
-                </strong>{' '}
-                এবং {personalLocative}{' '}
-                <strong className="text-cyan-300 font-num">
-                  {formatBDT(dailyPersonalAllowance, privacyMasked)}
-                </strong>{' '}
-                সীমার মধ্যে থাকলে কোনো বাড়তি চাপ ছাড়াই মাস শেষ করা সম্ভব।
+                •{' '}
+                {tFormat(t.aiReport.adviceDailyLimits, {
+                  food: officeFoodName,
+                  foodDaily: formatBDT(dailyOfficeAllowance, privacyMasked, language),
+                  personal: personalName,
+                  personalDaily: formatBDT(dailyPersonalAllowance, privacyMasked, language),
+                })}
               </li>
               {(activeReceivable > 0 || activePayable > 0) && (
                 <li>
-                  • আপনার বকেয়া হিসাবে{' '}
-                  <strong className="text-emerald-300 font-num">
-                    {formatBDT(activeReceivable, privacyMasked)}
-                  </strong>{' '}
-                  পাওনা এবং{' '}
-                  <strong className="text-rose-300 font-num">
-                    {formatBDT(activePayable, privacyMasked)}
-                  </strong>{' '}
-                  দেনা রয়েছে — পাওনা আদায় হলে সরাসরি {savingsName} ভল্টে যোগ করতে পারবেন।
+                  •{' '}
+                  {tFormat(t.aiReport.adviceLoans, {
+                    receivable: formatBDT(activeReceivable, privacyMasked, language),
+                    payable: formatBDT(activePayable, privacyMasked, language),
+                    savings: savingsName,
+                  })}
                 </li>
               )}
             </ul>
@@ -256,7 +229,7 @@ export function AISmartReportModal({
             onClick={onClose}
             className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl transition-all cursor-pointer leading-[1.6]"
           >
-            বুঝেছি, ধন্যবাদ
+            {t.aiReport.understoodBtn}
           </button>
         </div>
       </div>

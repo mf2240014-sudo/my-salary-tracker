@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 export type NavSection = 'dashboard' | 'loans' | 'history' | 'settings';
 
@@ -43,6 +44,8 @@ export function Sidebar({
   canInstallPWA,
   onInstallPWA,
 }: SidebarProps) {
+  const {t} = useLanguage();
+
   const navContent = (
     <div className="flex flex-col h-full justify-between p-4 bg-[#0b1120]/95 backdrop-blur-xl border-r border-white/10">
       <div>
@@ -53,14 +56,14 @@ export function Sidebar({
               <div className="w-4 h-4 rounded-full border-2 border-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
             </div>
             <span className="text-base font-bold text-white leading-[1.5] truncate">
-              অরবিটাল ওয়েলথ ভল্ট
+              {t.appName}
             </span>
           </div>
 
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label="মেনু বন্ধ করুন"
+            aria-label={t.nav.closeMenuAria}
             className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -68,7 +71,7 @@ export function Sidebar({
         </div>
 
         {/* Primary Menu */}
-        <nav aria-label="সাইডবার নেভিগেশন" className="space-y-1.5">
+        <nav aria-label={t.nav.sidebarAria} className="space-y-1.5">
           <button
             type="button"
             onClick={() => {
@@ -82,7 +85,7 @@ export function Sidebar({
             }`}
           >
             <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">ড্যাশবোর্ড</span>
+            <span className="whitespace-nowrap">{t.nav.dashboard}</span>
           </button>
 
           <button
@@ -94,7 +97,7 @@ export function Sidebar({
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/5 border border-transparent transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4 shrink-0 text-cyan-400" aria-hidden="true" />
-            <span className="whitespace-nowrap">আয় সেটআপ</span>
+            <span className="whitespace-nowrap">{t.nav.incomeSetup}</span>
           </button>
 
           <button
@@ -106,7 +109,7 @@ export function Sidebar({
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/5 border border-transparent transition-all cursor-pointer"
           >
             <ReceiptText className="w-4 h-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <span className="whitespace-nowrap">দৈনিক খরচ</span>
+            <span className="whitespace-nowrap">{t.nav.dailyExpense}</span>
           </button>
 
           <button
@@ -122,7 +125,7 @@ export function Sidebar({
             }`}
           >
             <Handshake className="w-4 h-4 shrink-0 text-violet-300" aria-hidden="true" />
-            <span className="whitespace-nowrap">🤝 ধার-দেনা</span>
+            <span className="whitespace-nowrap">{t.nav.loans}</span>
           </button>
 
           <button
@@ -138,7 +141,7 @@ export function Sidebar({
             }`}
           >
             <ListOrdered className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">লেনদেনের তালিকা</span>
+            <span className="whitespace-nowrap">{t.nav.history}</span>
           </button>
 
           <div className="pt-2">
@@ -151,7 +154,7 @@ export function Sidebar({
               className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 text-sm font-bold text-cyan-200 bg-gradient-to-r from-emerald-500/15 to-cyan-500/15 hover:from-emerald-500/25 hover:to-cyan-500/25 border border-cyan-400/35 shadow-[0_0_16px_rgba(6,182,212,0.18)] transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4 shrink-0 text-cyan-300" aria-hidden="true" />
-              <span className="whitespace-nowrap">✨ এআই স্মার্ট রিপোর্ট</span>
+              <span className="whitespace-nowrap">{t.nav.aiReport}</span>
             </button>
           </div>
         </nav>
@@ -169,7 +172,7 @@ export function Sidebar({
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 shadow-[0_0_18px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
           >
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">📲 অ্যাপ ইনস্টল করুন</span>
+            <span className="whitespace-nowrap">{t.nav.installApp}</span>
           </button>
         )}
 
@@ -186,7 +189,7 @@ export function Sidebar({
           }`}
         >
           <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="whitespace-nowrap">রিসেট / সেটিংস</span>
+          <span className="whitespace-nowrap">{t.nav.settings}</span>
         </button>
 
         <button
@@ -205,7 +208,7 @@ export function Sidebar({
               <LogOut className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
             )}
             <span className="truncate">
-              {isGuest ? 'ক্লাউড লগইন করুন' : 'লগআউট করুন'}
+              {isGuest ? t.nav.cloudLogin : t.nav.logout}
             </span>
           </span>
           <span className="text-[11px] text-slate-400 truncate max-w-[84px]">

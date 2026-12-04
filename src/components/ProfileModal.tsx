@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react';
 import {useRef, useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
 import {UserProfile} from '../types/budget';
 import {compressProfileImage} from '../utils/format';
 
@@ -29,6 +30,7 @@ export function ProfileModal({
   onSaveProfile,
   onLogout,
 }: ProfileModalProps) {
+  const {t} = useLanguage();
   const [name, setName] = useState(profile.name);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
   const [imgError, setImgError] = useState(false);
@@ -51,7 +53,7 @@ export function ProfileModal({
       setImgError(false);
     } catch (err) {
       setUploadError(
-        err instanceof Error ? err.message : 'ছবিটি আপলোড করা যায়নি।'
+        err instanceof Error ? err.message : t.profile.errProcessImage
       );
     } finally {
       setIsCompressing(false);
@@ -62,7 +64,7 @@ export function ProfileModal({
     e.preventDefault();
     if (isCompressing) return;
     onSaveProfile({
-      name: name.trim() || 'আমার অ্যাকাউন্ট',
+      name: name.trim() || t.profile.defaultAccountName,
       avatarUrl,
     });
     onClose();
@@ -88,18 +90,18 @@ export function ProfileModal({
               id="profile-modal-title"
               className="text-lg font-bold text-white leading-[1.5]"
             >
-              প্রোফাইল ও ক্লাউড অ্যাকাউন্ট
+              {t.profile.title}
             </h2>
             <p className="text-xs font-medium text-slate-300 leading-[1.5] break-all">
               {isGuest
-                ? 'অতিথি ডেমো মোড (স্থানীয় ব্রাউজার)'
-                : accountEmail || 'ক্লাউড অ্যাকাউন্ট সক্রিয়'}
+                ? t.profile.guestSubtitle
+                : accountEmail || t.profile.cloudActiveSubtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="বন্ধ করুন"
+            aria-label={t.close}
             className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -113,7 +115,7 @@ export function ProfileModal({
               {!imgError && avatarUrl ? (
                 <img
                   src={avatarUrl}
-                  alt={name || 'প্রোফাইল ছবি'}
+                  alt={name || t.profile.title}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="w-full h-full object-cover"
@@ -131,7 +133,9 @@ export function ProfileModal({
                 className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isCompressing ? 'প্রসেস হচ্ছে...' : 'নতুন ছবি আপলোড'}</span>
+                <span>
+                  {isCompressing ? t.profile.processingPhoto : t.profile.uploadPhoto}
+                </span>
               </button>
 
               {avatarUrl !== '' && (
@@ -142,7 +146,7 @@ export function ProfileModal({
                   className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>ছবি সরান</span>
+                  <span>{t.profile.removePhoto}</span>
                 </button>
               )}
             </div>
@@ -159,7 +163,7 @@ export function ProfileModal({
               accept="image/*"
               onChange={handlePhotoUpload}
               className="hidden"
-              aria-label="প্রোফাইল ছবি নির্বাচন করুন"
+              aria-label={t.profile.uploadPhoto}
             />
           </div>
 
@@ -169,14 +173,14 @@ export function ProfileModal({
               htmlFor="profile-name-input"
               className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
             >
-              আপনার নাম
+              {t.profile.nameLabel}
             </label>
             <input
               id="profile-name-input"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="আপনার নাম লিখুন"
+              placeholder={t.profile.namePlaceholder}
               className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400"
             />
           </div>
@@ -187,13 +191,13 @@ export function ProfileModal({
               onClick={onClose}
               className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
             >
-              বাতিল
+              {t.cancel}
             </button>
             <button
               type="submit"
               className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
-              সেভ করুন
+              {t.save}
             </button>
           </div>
         </form>
@@ -211,12 +215,12 @@ export function ProfileModal({
             {isGuest ? (
               <>
                 <LogIn className="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                <span>ক্লাউড অ্যাকাউন্টে লগইন করুন</span>
+                <span>{t.guestBannerLoginBtn}</span>
               </>
             ) : (
               <>
                 <LogOut className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
-                <span>লগআউট করুন</span>
+                <span>{t.nav.logout}</span>
               </>
             )}
           </button>

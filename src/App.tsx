@@ -23,6 +23,7 @@ import {AISmartReportModal} from './components/AISmartReportModal';
 import {CloudAuthScreen} from './components/CloudAuthScreen';
 import {FullTransactionsView} from './components/FullTransactionsView';
 import {IncomeSetupModal} from './components/IncomeSetupModal';
+import {LanguageSelector} from './components/LanguageSelector';
 import {LiquidSavingsTank} from './components/LiquidSavingsTank';
 import {LoansSummaryWidget, LoansView} from './components/LoansView';
 import {OrbitalSalaryFlow} from './components/OrbitalSalaryFlow';
@@ -47,6 +48,8 @@ import {
   subscribeUserBudgetState,
 } from './firebase';
 import {useOnlineStatus, usePWAInstall} from './hooks/usePWAInstall';
+import {useLanguage} from './i18n/LanguageContext';
+import {resolveVaultName, tFormat} from './i18n/translations';
 import {
   BUCKET_LIST,
   BucketId,
@@ -103,6 +106,8 @@ function saveCloudCache(uid: string, state: BudgetAppState): void {
 }
 
 export default function App() {
+  const {language, t} = useLanguage();
+
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -334,31 +339,33 @@ export default function App() {
   const paceStatus = useMemo(() => {
     if (totals.hasNegativeVault) {
       return {
-        text: '⚠ সতর্কতা: কোনো ভল্টে ব্যালেন্সের চেয়ে বেশি খরচ হয়েছে',
+        text: t.pace.negativeVault,
         classes:
           'bg-rose-500/15 text-rose-300 border-rose-400/40 shadow-[0_0_20px_rgba(244,63,94,0.2)]',
       };
     }
     if (totals.totalAllocated > 0 && totals.spentPct >= 80) {
       return {
-        text: `⚡ সতর্ক গতি: মোট বাজেটের ${formatNumber(totals.spentPct)}% খরচ হয়েছে`,
+        text: tFormat(t.pace.highSpendPct, {
+          pct: formatNumber(totals.spentPct, language),
+        }),
         classes:
           'bg-amber-500/15 text-amber-300 border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.2)]',
       };
     }
     if (totals.totalAllocated === 0) {
       return {
-        text: '✔ ভল্ট প্রস্তুত: নতুন মাসের আয় সেটআপ করুন',
+        text: t.pace.vaultReady,
         classes:
           'bg-cyan-500/15 text-cyan-300 border-cyan-400/40 shadow-[0_0_20px_rgba(6,182,212,0.2)]',
       };
     }
     return {
-      text: '✔ নিরাপদ গতি: ৪টি ভল্ট সুরক্ষিত আছে',
+      text: t.pace.safeTrack,
       classes:
         'bg-emerald-500/15 text-emerald-300 border-emerald-400/40 shadow-[0_0_20px_rgba(16,185,129,0.25)]',
     };
-  }, [totals]);
+  }, [totals, t, language]);
 
   const smartAlerts = useMemo(() => {
     const calculatedOvertime =
@@ -372,17 +379,22 @@ export default function App() {
 
     const alerts: string[] = [];
     if (totals.hasNegativeVault) {
-      alerts.push('⚠ একটি ভল্টে বরাদ্দের চেয়ে বেশি খরচ হয়েছে — ব্যালেন্স সমন্বয় করুন।');
+      alerts.push(t.alerts.overVault);
     } else {
-      alerts.push('🔔 ৪টি ভল্টই নিরাপদ সীমার মধ্যে আছে');
+      alerts.push(t.alerts.allSafe);
     }
     if (calculatedOvertime > 0) {
       alerts.push(
-        `💡 এই মাসে অফ-ডে আয় থেকে ${formatBDT(calculatedOvertime, masked)} যুক্ত হয়েছে`
+        tFormat(t.alerts.overtimeAdded, {
+          amount: formatBDT(calculatedOvertime, masked, language),
+        })
       );
     }
     alerts.push(
-      `🎯 সঞ্চয় লক্ষ্যমাত্রার ${formatNumber(goalPct)}% (${formatBDT(mainSavings, masked)}) পূর্ণ হয়েছে`
+      tFormat(t.alerts.goalReachedPct, {
+        pct: formatNumber(goalPct, language),
+        amount: formatBDT(mainSavings, masked, language),
+      })
     );
     return alerts;
   }, [
@@ -391,6 +403,8 @@ export default function App() {
     state.savingsGoal,
     state.security.privacyMasked,
     totals.hasNegativeVault,
+    t,
+    language,
   ]);
 
   const handleUpdateSecurity = (
@@ -414,7 +428,7 @@ export default function App() {
     playSoftClick(state.security.soundEnabled);
     handleUpdateSecurity(
       {privacyMasked: nextMasked},
-      nextMasked ? 'প্রাইভেসি মোড চালু: টাকার পরিমাণ লুকানো হয়েছে।' : 'টাকার পরিমাণ দৃশ্যমান করা হয়েছে।'
+      nextMasked ? t.toasts.privacyOn : t.toasts.privacyOff
     );
   };
 
@@ -422,7 +436,7 @@ export default function App() {
     const nextSound = !state.security.soundEnabled;
     handleUpdateSecurity(
       {soundEnabled: nextSound},
-      nextSound ? 'সাউন্ড ইফেক্ট চালু করা হয়েছে।' : 'সাউন্ড ইফেক্ট মিউট করা হয়েছে।'
+      nextSound ? t.toasts.soundOn : t.toasts.soundOff
     );
     if (nextSound) {
       playSoftClick(true);
@@ -435,7 +449,7 @@ export default function App() {
       const accepted = await install();
       if (accepted) {
         playCoinChime(state.security.soundEnabled);
-        showToast('অরবিটাল ওয়েলথ ভল্ট অ্যাপটি সফলভাবে ইনস্টল হয়েছে!');
+        showToast(t.toasts.pwaInstalled);
       }
       return;
     }
@@ -464,7 +478,7 @@ export default function App() {
       ...prev,
       profile: nextProfile,
     }));
-    showToast('প্রোফাইল তথ্য সফলভাবে আপডেট করা হয়েছে।');
+    showToast(t.toasts.profileUpdated);
   };
 
   const handleUpdateCurrentMonthSalary = (
@@ -473,10 +487,10 @@ export default function App() {
   ) => {
     const calculatedOvertime =
       Math.max(0, state.setup.offDaysCount) * Math.max(0, state.setup.offDayRate);
-    const noteText = `মাসিক আয় বণ্টন (বেসিক ${formatNumber(state.setup.basicSalary)} + অফ-ডে ${formatNumber(calculatedOvertime)})`;
+    const noteText = `${t.transactions.monthlyIncomeLabel} (${formatNumber(state.setup.basicSalary, language)} + ${formatNumber(calculatedOvertime, language)})`;
 
     setState((prev) => {
-      const latestSalaryIndex = prev.transactions.findIndex((t) => t.type === 'salary');
+      const latestSalaryIndex = prev.transactions.findIndex((tItem) => tItem.type === 'salary');
       let updatedTransactions = [...prev.transactions];
 
       if (latestSalaryIndex !== -1) {
@@ -518,7 +532,9 @@ export default function App() {
 
     playCoinChime(state.security.soundEnabled);
     showToast(
-      `বর্তমান মাসের হিসাব ${formatBDT(totalIncome, state.security.privacyMasked)} অনুযায়ী আপডেট করা হয়েছে।`
+      tFormat(t.toasts.salaryUpdated, {
+        amount: formatBDT(totalIncome, state.security.privacyMasked, language),
+      })
     );
   };
 
@@ -534,7 +550,7 @@ export default function App() {
       date: getTodayISODate(),
       createdAt: new Date().toISOString(),
       bucketId: 'home',
-      note: `নতুন মাসের আয় (বেসিক ${formatNumber(state.setup.basicSalary)} + অফ-ডে ${formatNumber(calculatedOvertime)})`,
+      note: `${t.transactions.filterSalary} (${formatNumber(state.setup.basicSalary, language)} + ${formatNumber(calculatedOvertime, language)})`,
       amount: totalIncome,
       salaryBreakdown: breakdown,
     };
@@ -564,7 +580,9 @@ export default function App() {
 
     playCoinChime(state.security.soundEnabled);
     showToast(
-      `নতুন মাসের ${formatBDT(totalIncome, state.security.privacyMasked)} ৪টি ভল্টে যোগ করা হয়েছে।`
+      tFormat(t.toasts.salaryNewMonthAdded, {
+        amount: formatBDT(totalIncome, state.security.privacyMasked, language),
+      })
     );
   };
 
@@ -598,14 +616,17 @@ export default function App() {
 
     playSoftClick(state.security.soundEnabled);
     showToast(
-      `${state.vaultConfig[payload.bucketId].name} থেকে ${formatBDT(payload.amount, state.security.privacyMasked)} বিয়োগ হয়েছে।`
+      tFormat(t.toasts.expenseAdded, {
+        vault: resolveVaultName(state.vaultConfig, payload.bucketId, language),
+        amount: formatBDT(payload.amount, state.security.privacyMasked, language),
+      })
     );
   };
 
   const handleQuickVaultExpense = (bucketId: BucketId, amount: number) => {
     handleAddExpense({
       bucketId,
-      note: `${state.vaultConfig[bucketId].shortName} (${formatBDT(amount)})`,
+      note: `${resolveVaultName(state.vaultConfig, bucketId, language, {short: true})} (${formatBDT(amount, false, language)})`,
       amount,
       date: getTodayISODate(),
     });
@@ -623,7 +644,7 @@ export default function App() {
       },
     }));
     playSoftClick(state.security.soundEnabled);
-    showToast(`"${nextConfig.name}" ভল্টের সেটিংস সেভ করা হয়েছে।`);
+    showToast(tFormat(t.toasts.vaultSaved, {name: nextConfig.name}));
   };
 
   const handleCompleteOnboarding = (payload: OnboardingPayload) => {
@@ -635,7 +656,7 @@ export default function App() {
       date: today,
       createdAt: new Date().toISOString(),
       bucketId: 'home',
-      note: `প্রাথমিক মাসিক আয় (বেসিক ${formatNumber(payload.setup.basicSalary)}${extraIncome > 0 ? ` + অতিরিক্ত ${formatNumber(extraIncome)}` : ''})`,
+      note: `${t.transactions.monthlyIncomeLabel} (${formatNumber(payload.setup.basicSalary, language)}${extraIncome > 0 ? ` + ${formatNumber(extraIncome, language)}` : ''})`,
       amount: payload.totalIncome,
       salaryBreakdown: payload.breakdown,
     };
@@ -657,9 +678,7 @@ export default function App() {
     }));
 
     playCoinChime(state.security.soundEnabled);
-    showToast(
-      `স্বাগতম ${payload.profile.name}! আপনার ৪টি কাস্টম ভল্ট তৈরি হয়েছে।`
-    );
+    showToast(tFormat(t.toasts.welcomeOnboarding, {name: payload.profile.name}));
   };
 
   const handleTransfer = (payload: {
@@ -698,7 +717,15 @@ export default function App() {
 
     playSoftClick(state.security.soundEnabled);
     showToast(
-      `${state.vaultConfig[payload.fromBucketId].shortName} থেকে ${state.vaultConfig[payload.toBucketId].shortName}-এ ${formatBDT(payload.amount, state.security.privacyMasked)} স্থানান্তর হয়েছে।`
+      tFormat(t.toasts.transferDone, {
+        from: resolveVaultName(state.vaultConfig, payload.fromBucketId, language, {
+          short: true,
+        }),
+        to: resolveVaultName(state.vaultConfig, payload.toBucketId, language, {
+          short: true,
+        }),
+        amount: formatBDT(payload.amount, state.security.privacyMasked, language),
+      })
     );
   };
 
@@ -712,7 +739,10 @@ export default function App() {
 
     if (fromRemaining < stepAmount) {
       showToast(
-        `"${state.vaultConfig[fromId].name}"-এ ${formatBDT(stepAmount, state.security.privacyMasked)} স্থানান্তরের জন্য পর্যাপ্ত ব্যালেন্স নেই।`
+        tFormat(t.toasts.transferInsufficient, {
+          vault: resolveVaultName(state.vaultConfig, fromId, language),
+          amount: formatBDT(stepAmount, state.security.privacyMasked, language),
+        })
       );
       return;
     }
@@ -721,16 +751,13 @@ export default function App() {
       fromBucketId: fromId,
       toBucketId: toId,
       amount: stepAmount,
-      note:
-        direction === 'toHome'
-          ? `${state.vaultConfig.savings.shortName} থেকে ${state.vaultConfig.home.shortName}-এ ১,০০০ টাকা`
-          : `${state.vaultConfig.home.shortName} থেকে ${state.vaultConfig.savings.shortName}-এ ১,০০০ টাকা`,
+      note: `${resolveVaultName(state.vaultConfig, fromId, language, {short: true})} → ${resolveVaultName(state.vaultConfig, toId, language, {short: true})} (${formatBDT(stepAmount, false, language)})`,
       date: getTodayISODate(),
     });
   };
 
   const handleDeleteTransaction = (id: string) => {
-    const target = state.transactions.find((t) => t.id === id);
+    const target = state.transactions.find((tItem) => tItem.id === id);
     if (!target) return;
 
     setState((prev) => {
@@ -761,19 +788,22 @@ export default function App() {
       return {
         ...prev,
         buckets: nextBuckets,
-        transactions: prev.transactions.filter((t) => t.id !== id),
+        transactions: prev.transactions.filter((tItem) => tItem.id !== id),
       };
     });
 
     playSoftClick(state.security.soundEnabled);
     if (target.type === 'expense') {
       showToast(
-        `খরচ মুছে ফেলা হয়েছে এবং ${formatBDT(target.amount, state.security.privacyMasked)} "${state.vaultConfig[target.bucketId].name}"-এ ফেরত দেওয়া হয়েছে।`
+        tFormat(t.toasts.expenseDeleted, {
+          amount: formatBDT(target.amount, state.security.privacyMasked, language),
+          vault: resolveVaultName(state.vaultConfig, target.bucketId, language),
+        })
       );
     } else if (target.type === 'transfer') {
-      showToast('ভল্ট সমন্বয় বাতিল করে পূর্বের অবস্থায় ফেরত নেওয়া হয়েছে।');
+      showToast(t.toasts.transferDeleted);
     } else {
-      showToast('আয়ের এন্ট্রিটি মুছে ফেলা হয়েছে।');
+      showToast(t.toasts.salaryDeleted);
     }
   };
 
@@ -801,7 +831,15 @@ export default function App() {
 
     playSoftClick(state.security.soundEnabled);
     showToast(
-      `${payload.personName}-এর সাথে ${formatBDT(payload.amount, state.security.privacyMasked)} ${payload.type === 'receivable' ? 'পাওনা' : 'দেনা'} হিসাব যোগ হয়েছে।`
+      tFormat(
+        payload.type === 'receivable'
+          ? t.toasts.loanAddedReceivable
+          : t.toasts.loanAddedPayable,
+        {
+          person: payload.personName,
+          amount: formatBDT(payload.amount, state.security.privacyMasked, language),
+        }
+      )
     );
   };
 
@@ -834,7 +872,7 @@ export default function App() {
           date: today,
           createdAt: new Date().toISOString(),
           bucketId: targetVaultId,
-          note: `পাওনা আদায় (${target.personName})`,
+          note: `${t.loans.badgeReceivable} (${target.personName})`,
           amount: target.amount,
           salaryBreakdown: {
             home: 0,
@@ -864,14 +902,17 @@ export default function App() {
       };
     });
 
+    playCoinChime(state.security.soundEnabled);
     if (target.type === 'receivable' && targetVaultId !== 'none') {
-      playCoinChime(state.security.soundEnabled);
       showToast(
-        `${target.personName}-এর ${formatBDT(target.amount, state.security.privacyMasked)} "${state.vaultConfig[targetVaultId].name}"-এ যোগ করা হয়েছে!`
+        tFormat(t.toasts.loanSettledVault, {
+          person: target.personName,
+          amount: formatBDT(target.amount, state.security.privacyMasked, language),
+          vault: resolveVaultName(state.vaultConfig, targetVaultId, language),
+        })
       );
     } else {
-      playCoinChime(state.security.soundEnabled);
-      showToast(`${target.personName}-এর হিসাবটি পরিশোধিত হিসেবে চিহ্নিত হয়েছে।`);
+      showToast(tFormat(t.toasts.loanSettledOnly, {person: target.personName}));
     }
   };
 
@@ -881,7 +922,7 @@ export default function App() {
       loans: prev.loans.filter((l) => l.id !== loanId),
     }));
     playSoftClick(state.security.soundEnabled);
-    showToast('ধার-দেনার এন্ট্রিটি মুছে ফেলা হয়েছে।');
+    showToast(t.toasts.loanDeleted);
   };
 
   const handleFocusDailyExpense = () => {
@@ -903,7 +944,7 @@ export default function App() {
     }));
     setIsResetModalOpen(false);
     playSoftClick(state.security.soundEnabled);
-    showToast('সব ভল্টের ব্যালেন্স ও তালিকা রিসেট করা হয়েছে।');
+    showToast(t.toasts.resetDone);
   };
 
   const handleEnterGuestMode = () => {
@@ -913,9 +954,7 @@ export default function App() {
     setIsUnlocked(true);
     setActiveView('dashboard');
     playSoftClick(guestState.security.soundEnabled);
-    showToast(
-      'অতিথি ডেমো মোডে স্বাগতম! ক্লাউডে সেভ করতে চাইলে যেকোনো সময় লগইন করতে পারবেন।'
-    );
+    showToast(t.toasts.guestWelcome);
   };
 
   const handleLogout = async () => {
@@ -932,9 +971,9 @@ export default function App() {
         setState(EMPTY_APP_STATE);
         setIsUnlocked(true);
         playSoftClick(state.security.soundEnabled);
-        showToast('সফলভাবে লগআউট করা হয়েছে।');
+        showToast(t.toasts.logoutDone);
       } catch {
-        showToast('লগআউট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+        showToast(t.toasts.logoutError);
       }
       return;
     }
@@ -947,19 +986,19 @@ export default function App() {
 
   const handleExportCSV = () => {
     if (state.transactions.length === 0) {
-      showToast('ডাউনলোড করার মতো কোনো লেনদেন এখনো নেই।');
+      showToast(t.toasts.csvEmpty);
       return;
     }
     playSoftClick(state.security.soundEnabled);
-    exportTransactionsToCSV(state.transactions, state.vaultConfig);
-    showToast('CSV ফাইল ডাউনলোড শুরু হয়েছে।');
+    exportTransactionsToCSV(state.transactions, state.vaultConfig, language);
+    showToast(t.toasts.csvStarted);
   };
 
   const handleExportJSON = () => {
     playSoftClick(state.security.soundEnabled);
     exportBackupJSON(state);
     setIsBackupMenuOpen(false);
-    showToast('সম্পূর্ণ তথ্যের JSON ব্যাকআপ ডাউনলোড শুরু হয়েছে।');
+    showToast(t.toasts.jsonStarted);
   };
 
   const handleImportJSON = (file: File) => {
@@ -968,16 +1007,16 @@ export default function App() {
       const content = typeof reader.result === 'string' ? reader.result : '';
       const imported = parseBackupJSON(content);
       if (!imported) {
-        showToast('দুঃখিত, এটি সঠিক JSON ব্যাকআপ ফাইল নয়।');
+        showToast(t.toasts.jsonInvalid);
         return;
       }
       setState(imported);
       setIsBackupMenuOpen(false);
       playCoinChime(imported.security.soundEnabled);
-      showToast('ব্যাকআপ থেকে আপনার সকল ভল্ট ও হিসাব পুনরুদ্ধার হয়েছে।');
+      showToast(t.toasts.jsonRestored);
     };
     reader.onerror = () => {
-      showToast('ফাইলটি পড়তে সমস্যা হয়েছে।');
+      showToast(t.toasts.fileReadError);
     };
     reader.readAsText(file, 'utf-8');
   };
@@ -991,11 +1030,11 @@ export default function App() {
           </div>
           <div className="space-y-1">
             <p className="text-base font-bold text-white leading-[1.4]">
-              অরবিটাল ওয়েলথ ভল্ট
+              {t.appName}
             </p>
             <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5] flex items-center justify-center gap-1.5">
               <Cloud className="w-4 h-4 text-cyan-300 shrink-0" aria-hidden="true" />
-              <span>ক্লাউড ডাটা লোড হচ্ছে...</span>
+              <span>{t.loadingCloudData}</span>
             </p>
           </div>
         </div>
@@ -1062,6 +1101,11 @@ export default function App() {
     state.buckets.savings.allocated - state.buckets.savings.spent;
   const canInstallPWA = isInstallable || (isIOS && !isInstalled);
   const privacyMasked = state.security.privacyMasked;
+  const savingsVaultDisplayName = resolveVaultName(
+    state.vaultConfig,
+    'savings',
+    language
+  );
 
   return (
     <div className="min-h-screen flex bg-[#070b14] text-slate-100 relative overflow-x-hidden">
@@ -1107,14 +1151,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsMobileSidebarOpen(true)}
-                aria-label="নেভিগেশন মেনু খুলুন"
+                aria-label={t.nav.openMenuAria}
                 className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:text-white cursor-pointer"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Centered Glowing Status Pill Badge */}
+            {/* Centered Status Badge */}
             <div className="flex-1 flex justify-start lg:justify-center min-w-0">
               <div
                 className={`inline-flex items-center px-3 sm:px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-semibold leading-[1.5] truncate max-w-full ${paceStatus.classes}`}
@@ -1125,6 +1169,9 @@ export default function App() {
 
             {/* Top-Right Header Action Cluster */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Global Language Selector */}
+              <LanguageSelector compact />
+
               {/* AI Smart Report Button */}
               <button
                 type="button"
@@ -1132,12 +1179,12 @@ export default function App() {
                   playSoftClick(state.security.soundEnabled);
                   setIsAIReportOpen(true);
                 }}
-                aria-label="এআই স্মার্ট রিপোর্ট দেখুন"
+                aria-label={t.nav.aiReport}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-cyan-200 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/30 hover:to-cyan-500/30 border border-cyan-400/40 rounded-xl shadow-[0_0_16px_rgba(6,182,212,0.2)] transition-all whitespace-nowrap cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline">✨ এআই স্মার্ট রিপোর্ট</span>
-                <span className="md:hidden hidden sm:inline">রিপোর্ট</span>
+                <span className="hidden md:inline">{t.nav.aiReport}</span>
+                <span className="md:hidden hidden sm:inline">{t.nav.aiReportShort}</span>
               </button>
 
               {/* PWA Install Button (when installable) */}
@@ -1145,10 +1192,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleInstallPWA}
-                  aria-label="অ্যাপ ইনস্টল করুন"
+                  aria-label={t.nav.installApp}
                   className="hidden xl:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-bold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 rounded-xl transition-all whitespace-nowrap cursor-pointer"
                 >
-                  <span>📲 অ্যাপ ইনস্টল</span>
+                  <span>{t.nav.installApp}</span>
                 </button>
               )}
 
@@ -1157,18 +1204,18 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsBackupMenuOpen((prev) => !prev)}
-                  aria-label="JSON ব্যাকআপ ও রিস্টোর"
+                  aria-label={t.nav.backupMenuAria}
                   aria-expanded={isBackupMenuOpen}
                   className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-slate-100 bg-white/8 hover:bg-white/15 border border-white/15 rounded-xl transition-all whitespace-nowrap cursor-pointer"
                 >
                   <FileJson className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
-                  <span className="hidden lg:inline">ব্যাকআপ</span>
+                  <span className="hidden lg:inline">{t.nav.backupBtn}</span>
                 </button>
 
                 {isBackupMenuOpen && (
                   <div
                     role="menu"
-                    aria-label="ডাটা ব্যাকআপ ও রিস্টোর মেনু"
+                    aria-label={t.nav.backupMenuAria}
                     className="absolute right-0 mt-2.5 w-56 rounded-2xl bg-[#0b1324]/95 backdrop-blur-xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.65)] p-2 z-50 space-y-1"
                   >
                     <button
@@ -1178,7 +1225,7 @@ export default function App() {
                       className="w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/15 transition-colors cursor-pointer"
                     >
                       <FileJson className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>JSON ব্যাকআপ সেভ করুন</span>
+                      <span>{t.nav.saveJsonBackup}</span>
                     </button>
                     <button
                       type="button"
@@ -1187,7 +1234,7 @@ export default function App() {
                       className="w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/15 transition-colors cursor-pointer"
                     >
                       <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>ব্যাকআপ রিস্টোর (.json)</span>
+                      <span>{t.nav.restoreJsonBackup}</span>
                     </button>
                   </div>
                 )}
@@ -1201,7 +1248,7 @@ export default function App() {
                     e.target.value = '';
                   }}
                   className="hidden"
-                  aria-label="JSON ব্যাকআপ ফাইল নির্বাচন করুন"
+                  aria-label={t.nav.restoreJsonBackup}
                 />
               </div>
 
@@ -1209,11 +1256,11 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleExportCSV}
-                aria-label="CSV ডাউনলোড"
+                aria-label={t.nav.csvDownload}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_18px_rgba(16,185,129,0.3)] transition-all whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">CSV ডাউনলোড</span>
+                <span className="hidden sm:inline">{t.nav.csvDownload}</span>
               </button>
 
               {/* Sound Mute / Unmute Toggle */}
@@ -1222,13 +1269,13 @@ export default function App() {
                 onClick={handleToggleSound}
                 aria-label={
                   state.security.soundEnabled
-                    ? 'সাউন্ড ইফেক্ট মিউট করুন'
-                    : 'সাউন্ড ইফেক্ট চালু করুন'
+                    ? t.nav.soundMuteAria
+                    : t.nav.soundUnmuteAria
                 }
                 title={
                   state.security.soundEnabled
-                    ? 'সাউন্ড চালু আছে (মিউট করতে ক্লিক করুন)'
-                    : 'সাউন্ড মিউট আছে (চালু করতে ক্লিক করুন)'
+                    ? t.nav.soundOnTitle
+                    : t.nav.soundOffTitle
                 }
                 className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   state.security.soundEnabled
@@ -1248,10 +1295,10 @@ export default function App() {
                 type="button"
                 onClick={handleTogglePrivacyMask}
                 aria-label={
-                  privacyMasked ? 'টাকার পরিমাণ দেখান' : 'টাকার পরিমাণ লুকান'
+                  privacyMasked ? t.nav.privacyShowAria : t.nav.privacyHideAria
                 }
                 title={
-                  privacyMasked ? 'প্রাইভেসি মোড চালু আছে' : 'প্রাইভেসি মোড চালু করুন'
+                  privacyMasked ? t.nav.privacyOnTitle : t.nav.privacyOffTitle
                 }
                 className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   privacyMasked
@@ -1271,7 +1318,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsNotificationsOpen((prev) => !prev)}
-                  aria-label="বাজেট নোটিফিকেশন দেখুন"
+                  aria-label={t.nav.notifAria}
                   aria-expanded={isNotificationsOpen}
                   className="relative w-10 h-10 rounded-full bg-slate-900/80 border border-white/15 hover:border-emerald-400/50 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
@@ -1285,15 +1332,17 @@ export default function App() {
                 {isNotificationsOpen && (
                   <div
                     role="region"
-                    aria-label="স্মার্ট বাজেট নোটিফিকেশন"
+                    aria-label={t.alerts.title}
                     className="absolute right-0 mt-2.5 w-80 max-w-[90vw] rounded-2xl bg-[#0b1324]/95 backdrop-blur-xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.65)] p-4 z-50"
                   >
                     <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
                       <span className="text-sm font-bold text-white leading-[1.5]">
-                        স্মার্ট বাজেট বার্তা
+                        {t.alerts.title}
                       </span>
                       <span className="text-xs font-semibold text-emerald-300 font-num">
-                        {formatNumber(smartAlerts.length)}টি আপডেট
+                        {tFormat(t.alerts.updatesCount, {
+                          count: formatNumber(smartAlerts.length, language),
+                        })}
                       </span>
                     </div>
                     <ul className="mt-2.5 space-y-2.5">
@@ -1314,8 +1363,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(true)}
-                title={`${state.profile.name} — প্রোফাইল ও ছবি সেটিংস`}
-                aria-label={`${state.profile.name} প্রোফাইল`}
+                title={`${state.profile.name} — ${t.nav.profileTitleSuffix}`}
+                aria-label={`${state.profile.name} — ${t.nav.profileTitleSuffix}`}
                 className="w-10 h-10 rounded-full overflow-hidden border border-emerald-400/40 hover:border-emerald-300 bg-slate-900/80 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.2)] transition-all cursor-pointer shrink-0"
               >
                 {!avatarImgError && state.profile.avatarUrl ? (
@@ -1336,22 +1385,20 @@ export default function App() {
           {!isOnline && (
             <div className="bg-amber-500/15 border-t border-amber-400/30 px-4 py-1.5 text-center text-xs font-semibold text-amber-200 flex items-center justify-center gap-2">
               <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>অফলাইন মোড চালু — আপনার সকল হিসাব ডিভাইসে নিরাপদে সংরক্ষিত আছে</span>
+              <span>{t.offlineBanner}</span>
             </div>
           )}
 
           {!firebaseUser && isGuestMode && (
             <div className="bg-cyan-500/12 border-t border-cyan-400/25 px-4 py-2 flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-cyan-100">
-              <span>
-                অতিথি / ডেমো মোডে আছেন — যেকোনো ডিভাইস থেকে ক্লাউড সিঙ্ক পেতে লগইন করুন
-              </span>
+              <span>{t.guestBannerText}</span>
               <button
                 type="button"
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-[#041210] font-bold hover:from-emerald-300 hover:to-cyan-300 transition-colors cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>ক্লাউড অ্যাকাউন্টে লগইন করুন</span>
+                <span>{t.guestBannerLoginBtn}</span>
               </button>
             </div>
           )}
@@ -1361,7 +1408,6 @@ export default function App() {
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
           {activeView === 'dashboard' && (
             <>
-              {/* Centerpiece: Orbital Salary Flow Architecture */}
               <OrbitalSalaryFlow
                 setup={state.setup}
                 buckets={state.buckets}
@@ -1374,12 +1420,11 @@ export default function App() {
                 onQuickVaultExpense={handleQuickVaultExpense}
               />
 
-              {/* Bottom 3-Column Interactive Grid (Equal Height h-full Panels) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
                 <LiquidSavingsTank
                   savingsGoal={state.savingsGoal}
                   currentSavings={mainSavingsBalance}
-                  savingsVaultName={state.vaultConfig.savings.name}
+                  savingsVaultName={savingsVaultDisplayName}
                   privacyMasked={privacyMasked}
                   onChangeGoal={handleSavingsGoalChange}
                 />
@@ -1403,7 +1448,6 @@ export default function App() {
                 />
               </div>
 
-              {/* Compact Loan & Due Summary Widget */}
               <LoansSummaryWidget
                 loans={state.loans}
                 privacyMasked={privacyMasked}
@@ -1526,21 +1570,21 @@ export default function App() {
           <div className="w-full max-w-sm rounded-3xl bg-[#0b1324] border border-emerald-400/35 p-6 shadow-2xl">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
               <h3 id="ios-install-title" className="text-base font-bold text-white">
-                📲 আইফোনে অ্যাপ ইনস্টল করুন
+                {t.iosInstall.title}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowIOSInstallModal(false)}
-                aria-label="বন্ধ করুন"
+                aria-label={t.close}
                 className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <ol className="mt-4 space-y-2.5 text-sm text-slate-200 leading-[1.6]">
-              <li>১. Safari ব্রাউজারের নিচে <strong>Share (শেয়ার)</strong> আইকনে ট্যাপ করুন।</li>
-              <li>২. তালিকা থেকে <strong>&ldquo;Add to Home Screen&rdquo;</strong> অপশনটি বেছে নিন।</li>
-              <li>৩. ডান কোণায় <strong>Add</strong> চাপলেই অ্যাপটি হোম স্ক্রিনে যুক্ত হবে।</li>
+              <li>{t.iosInstall.step1}</li>
+              <li>{t.iosInstall.step2}</li>
+              <li>{t.iosInstall.step3}</li>
             </ol>
           </div>
         </div>

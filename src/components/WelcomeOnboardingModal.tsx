@@ -1,5 +1,7 @@
 import {Camera, Check, Rocket, Upload, User} from 'lucide-react';
 import {useRef, useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName, tFormat} from '../i18n/translations';
 import {
   BucketId,
   DEFAULT_VAULT_CONFIG,
@@ -13,6 +15,7 @@ import {
   formatBDT,
   formatNumber,
 } from '../utils/format';
+import {LanguageSelector} from './LanguageSelector';
 
 export interface OnboardingPayload {
   profile: UserProfile;
@@ -33,67 +36,44 @@ interface WelcomeOnboardingModalProps {
 
 interface QuickTemplate {
   id: string;
-  label: string;
   basicSalary: number;
   extraIncome: number;
   homeAmount: number;
   foodAmount: number;
   savingsPct: number;
   savingsGoal: number;
-  names: Record<BucketId, string>;
   foodQuickAmounts: number[];
 }
 
 const QUICK_TEMPLATES: QuickTemplate[] = [
   {
     id: 'employee',
-    label: '💼 চাকরিজীবী (১৪,০০০ + ২,৮০০ ৳)',
     basicSalary: 14000,
     extraIncome: 2800,
     homeAmount: 9500,
     foodAmount: 3000,
     savingsPct: 60,
     savingsGoal: 20000,
-    names: {
-      home: 'বাসায় দেওয়া / ভাড়া',
-      officeFood: 'অফিস খাবার',
-      savings: 'মূল সঞ্চয়',
-      personal: 'নিজের হাতখরচ',
-    },
     foodQuickAmounts: [50, 80, 100],
   },
   {
     id: 'corporate',
-    label: '🏢 কর্পোরেট (৩০,০০০ ৳)',
     basicSalary: 30000,
     extraIncome: 0,
     homeAmount: 15000,
     foodAmount: 5000,
     savingsPct: 60,
     savingsGoal: 50000,
-    names: {
-      home: 'বাসা ভাড়া ও সংসার',
-      officeFood: 'খাবার / বাজার',
-      savings: 'মূল সঞ্চয়',
-      personal: 'ব্যক্তিগত খরচ',
-    },
     foodQuickAmounts: [100, 150, 250],
   },
   {
     id: 'student',
-    label: '🎓 ছাত্র / পার্সোনাল (১০,০০০ ৳)',
     basicSalary: 10000,
     extraIncome: 0,
     homeAmount: 4500,
     foodAmount: 3000,
     savingsPct: 50,
     savingsGoal: 10000,
-    names: {
-      home: 'মেস / বাসা ভাড়া',
-      officeFood: 'দৈনিক খাবার',
-      savings: 'ভবিষ্যৎ সঞ্চয়',
-      personal: 'পড়াশোনা ও হাতখরচ',
-    },
     foodQuickAmounts: [40, 60, 100],
   },
 ];
@@ -105,23 +85,32 @@ export function WelcomeOnboardingModal({
   onImportJSON,
   onBackToAuth,
 }: WelcomeOnboardingModalProps) {
+  const {language, t} = useLanguage();
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [name, setName] = useState(initialName);
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
   const [basicSalary, setBasicSalary] = useState('');
   const [extraIncome, setExtraIncome] = useState('');
 
-  const [homeName, setHomeName] = useState(DEFAULT_VAULT_CONFIG.home.name);
+  const [homeName, setHomeName] = useState(() =>
+    resolveVaultName(DEFAULT_VAULT_CONFIG, 'home', language)
+  );
   const [homeAmount, setHomeAmount] = useState('');
 
-  const [foodName, setFoodName] = useState(DEFAULT_VAULT_CONFIG.officeFood.name);
+  const [foodName, setFoodName] = useState(() =>
+    resolveVaultName(DEFAULT_VAULT_CONFIG, 'officeFood', language)
+  );
   const [foodAmount, setFoodAmount] = useState('');
   const [foodQuickAmounts, setFoodQuickAmounts] = useState<number[]>(
     DEFAULT_VAULT_CONFIG.officeFood.quickAmounts
   );
 
-  const [savingsName, setSavingsName] = useState(DEFAULT_VAULT_CONFIG.savings.name);
-  const [personalName, setPersonalName] = useState(DEFAULT_VAULT_CONFIG.personal.name);
+  const [savingsName, setSavingsName] = useState(() =>
+    resolveVaultName(DEFAULT_VAULT_CONFIG, 'savings', language)
+  );
+  const [personalName, setPersonalName] = useState(() =>
+    resolveVaultName(DEFAULT_VAULT_CONFIG, 'personal', language)
+  );
   const [savingsPct, setSavingsPct] = useState(60);
   const [savingsGoal, setSavingsGoal] = useState(20000);
   const [error, setError] = useState('');
@@ -142,17 +131,23 @@ export function WelcomeOnboardingModal({
   const personalAmount = positiveRemaining - savingsAmount;
   const personalPct = 100 - savingsPct;
 
+  const getTemplateLabel = (id: string) => {
+    if (id === 'employee') return t.onboarding.tplEmployee;
+    if (id === 'corporate') return t.onboarding.tplCorporate;
+    return t.onboarding.tplStudent;
+  };
+
   const applyTemplate = (tpl: QuickTemplate) => {
     setSelectedTemplate(tpl.id);
     setBasicSalary(String(tpl.basicSalary));
     setExtraIncome(String(tpl.extraIncome));
-    setHomeName(tpl.names.home);
+    setHomeName(resolveVaultName(DEFAULT_VAULT_CONFIG, 'home', language));
     setHomeAmount(String(tpl.homeAmount));
-    setFoodName(tpl.names.officeFood);
+    setFoodName(resolveVaultName(DEFAULT_VAULT_CONFIG, 'officeFood', language));
     setFoodAmount(String(tpl.foodAmount));
     setFoodQuickAmounts(tpl.foodQuickAmounts);
-    setSavingsName(tpl.names.savings);
-    setPersonalName(tpl.names.personal);
+    setSavingsName(resolveVaultName(DEFAULT_VAULT_CONFIG, 'savings', language));
+    setPersonalName(resolveVaultName(DEFAULT_VAULT_CONFIG, 'personal', language));
     setSavingsPct(tpl.savingsPct);
     setSavingsGoal(tpl.savingsGoal);
     setError('');
@@ -168,7 +163,7 @@ export function WelcomeOnboardingModal({
       setError('');
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'প্রোফাইল ছবিটি আপলোড করা যায়নি।'
+        err instanceof Error ? err.message : t.profile.errProcessImage
       );
     }
   };
@@ -184,22 +179,22 @@ export function WelcomeOnboardingModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (totalIncome <= 0) {
-      setError('দয়া করে আপনার মাসিক মূল বেতন বা আয় লিখুন (অথবা উপরের যেকোনো টেমপ্লেট বেছে নিন)।');
+      setError(t.onboarding.errNoIncome);
       return;
     }
     if (remainingAfterFixed < 0) {
-      setError('প্রথম দুটি ভল্টের মোট বরাদ্দ আপনার মোট মাসিক আয়ের চেয়ে বেশি হয়ে গেছে।');
+      setError(t.onboarding.errOverFixed);
       return;
     }
 
-    const finalHomeName = homeName.trim() || DEFAULT_VAULT_CONFIG.home.name;
-    const finalFoodName = foodName.trim() || DEFAULT_VAULT_CONFIG.officeFood.name;
-    const finalSavingsName = savingsName.trim() || DEFAULT_VAULT_CONFIG.savings.name;
-    const finalPersonalName = personalName.trim() || DEFAULT_VAULT_CONFIG.personal.name;
+    const finalHomeName = homeName.trim() || t.vaults.homeName;
+    const finalFoodName = foodName.trim() || t.vaults.officeFoodName;
+    const finalSavingsName = savingsName.trim() || t.vaults.savingsName;
+    const finalPersonalName = personalName.trim() || t.vaults.personalName;
 
     onComplete({
       profile: {
-        name: name.trim() || 'আমার অ্যাকাউন্ট',
+        name: name.trim() || t.profile.defaultAccountName,
         avatarUrl,
       },
       setup: {
@@ -272,22 +267,24 @@ export function WelcomeOnboardingModal({
                 id="onboarding-title"
                 className="text-xl sm:text-2xl font-bold text-white leading-[1.4]"
               >
-                অরবিটাল ওয়েলথ ভল্টে স্বাগতম
+                {t.onboarding.title}
               </h1>
               <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5]">
-                আপনার নিজের আয়, ৪টি ভল্টের নাম ও বাজেট অনুযায়ী ড্যাশবোর্ড সাজিয়ে নিন
+                {t.onboarding.subtitle}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <LanguageSelector compact />
+
             {onBackToAuth && (
               <button
                 type="button"
                 onClick={onBackToAuth}
                 className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
               >
-                অ্যাকাউন্ট স্ক্রিনে ফিরুন
+                {t.onboarding.backToAuth}
               </button>
             )}
 
@@ -297,7 +294,7 @@ export function WelcomeOnboardingModal({
               className="min-h-[40px] px-3.5 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ব্যাকআপ (.json) রিস্টোর</span>
+              <span>{t.onboarding.restoreBackup}</span>
             </button>
           </div>
           <input
@@ -306,14 +303,14 @@ export function WelcomeOnboardingModal({
             accept="application/json,.json"
             onChange={handleBackupImport}
             className="hidden"
-            aria-label="JSON ব্যাকআপ ফাইল নির্বাচন করুন"
+            aria-label={t.onboarding.restoreBackup}
           />
         </div>
 
         {/* Quick Templates */}
         <div className="mt-5">
           <span className="block text-xs font-semibold text-emerald-300 leading-[1.5] mb-2">
-            এক ক্লিকে শুরু করতে যেকোনো কুইক টেমপ্লেট বেছে নিন (অথবা নিচে কাস্টম তথ্য দিন):
+            {t.onboarding.templatesPrompt}
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {QUICK_TEMPLATES.map((tpl) => {
@@ -329,7 +326,7 @@ export function WelcomeOnboardingModal({
                       : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10 hover:border-white/25'
                   }`}
                 >
-                  <span className="leading-[1.4]">{tpl.label}</span>
+                  <span className="leading-[1.4]">{getTemplateLabel(tpl.id)}</span>
                   {active && <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />}
                 </button>
               );
@@ -345,7 +342,7 @@ export function WelcomeOnboardingModal({
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt={name || 'প্রোফাইল ছবি'}
+                    alt={name || t.onboarding.photoOptional}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
@@ -359,7 +356,7 @@ export function WelcomeOnboardingModal({
                 className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-white/8 hover:bg-white/15 border border-white/15 rounded-xl transition-colors cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
-                <span>ছবি (ঐচ্ছিক)</span>
+                <span>{t.onboarding.photoOptional}</span>
               </button>
               <input
                 ref={photoInputRef}
@@ -367,7 +364,7 @@ export function WelcomeOnboardingModal({
                 accept="image/*"
                 onChange={handlePhotoUpload}
                 className="hidden"
-                aria-label="প্রোফাইল ছবি আপলোড করুন"
+                aria-label={t.onboarding.photoOptional}
               />
             </div>
 
@@ -376,14 +373,14 @@ export function WelcomeOnboardingModal({
                 htmlFor="onboarding-name"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1"
               >
-                আপনার নাম
+                {t.onboarding.yourNameLabel}
               </label>
               <input
                 id="onboarding-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="যেমন: তানভীর আহমেদ"
+                placeholder={t.onboarding.yourNamePlaceholder}
                 className="w-full min-h-[42px] px-3.5 py-2 bg-[#0b1324] border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
               />
             </div>
@@ -396,7 +393,7 @@ export function WelcomeOnboardingModal({
                 htmlFor="onboarding-basic"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                মাসিক মূল বেতন (৳)
+                {t.onboarding.basicSalaryLabel}
               </label>
               <input
                 id="onboarding-basic"
@@ -408,7 +405,7 @@ export function WelcomeOnboardingModal({
                   setBasicSalary(e.target.value);
                   setError('');
                 }}
-                placeholder="যেমন: ২০০০০"
+                placeholder={t.onboarding.basicPlaceholder}
                 className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white font-num focus:outline-none focus:border-emerald-400"
               />
             </div>
@@ -418,7 +415,7 @@ export function WelcomeOnboardingModal({
                 htmlFor="onboarding-extra"
                 className="block text-sm font-semibold text-slate-200 leading-[1.5] mb-1.5"
               >
-                অতিরিক্ত / ওভারটাইম আয় (৳)
+                {t.onboarding.extraIncomeLabel}
               </label>
               <input
                 id="onboarding-extra"
@@ -430,15 +427,17 @@ export function WelcomeOnboardingModal({
                   setExtraIncome(e.target.value);
                   setError('');
                 }}
-                placeholder="০"
+                placeholder="0"
                 className="w-full min-h-[44px] px-3.5 py-2 bg-[#070b14] border border-white/15 rounded-xl text-white font-num focus:outline-none focus:border-cyan-400"
               />
             </div>
 
             <div className="rounded-xl bg-emerald-500/12 border border-emerald-400/30 px-4 py-2.5 flex flex-col justify-center">
-              <span className="text-xs font-semibold text-emerald-300">মোট মাসিক আয়</span>
+              <span className="text-xs font-semibold text-emerald-300">
+                {t.onboarding.totalIncomeLabel}
+              </span>
               <span className="text-xl font-bold text-white font-num mt-0.5">
-                {formatBDT(totalIncome)}
+                {formatBDT(totalIncome, false, language)}
               </span>
             </div>
           </div>
@@ -446,19 +445,21 @@ export function WelcomeOnboardingModal({
           {/* 4 Vaults Custom Names & Initial Allocations */}
           <div className="space-y-3">
             <h2 className="text-sm font-bold text-white leading-[1.5]">
-              ৪টি ভল্টের নাম ও প্রাথমিক বরাদ্দ সেট করুন
+              {t.onboarding.vaultsSectionTitle}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {/* Vault 1 */}
               <div className="p-3.5 rounded-2xl bg-violet-500/8 border border-violet-400/30 space-y-2.5">
-                <span className="text-xs font-bold text-violet-300">১ম ভল্ট (ফিক্সড খরচ)</span>
+                <span className="text-xs font-bold text-violet-300">
+                  {t.onboarding.vault1Badge}
+                </span>
                 <input
                   type="text"
                   value={homeName}
                   onChange={(e) => setHomeName(e.target.value)}
-                  aria-label="১ম ভল্টের নাম"
-                  placeholder="বাসায় দেওয়া / ভাড়া"
+                  aria-label={t.onboarding.vault1Badge}
+                  placeholder={t.vaults.homeName}
                   className="w-full min-h-[40px] px-3 py-1.5 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-violet-400"
                 />
                 <input
@@ -470,21 +471,23 @@ export function WelcomeOnboardingModal({
                     setHomeAmount(e.target.value);
                     setError('');
                   }}
-                  aria-label="১ম ভল্টে বরাদ্দ (টাকা)"
-                  placeholder="বরাদ্দ (৳) যেমন: ৯৫০০"
+                  aria-label={t.onboarding.allocationPlaceholder1}
+                  placeholder={t.onboarding.allocationPlaceholder1}
                   className="w-full min-h-[40px] px-3 py-1.5 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white font-num focus:outline-none focus:border-violet-400"
                 />
               </div>
 
               {/* Vault 2 */}
               <div className="p-3.5 rounded-2xl bg-amber-500/8 border border-amber-400/30 space-y-2.5">
-                <span className="text-xs font-bold text-amber-300">২য় ভল্ট (দৈনন্দিন / বাজার)</span>
+                <span className="text-xs font-bold text-amber-300">
+                  {t.onboarding.vault2Badge}
+                </span>
                 <input
                   type="text"
                   value={foodName}
                   onChange={(e) => setFoodName(e.target.value)}
-                  aria-label="২য় ভল্টের নাম"
-                  placeholder="খাবার / বাজার"
+                  aria-label={t.onboarding.vault2Badge}
+                  placeholder={t.vaults.officeFoodName}
                   className="w-full min-h-[40px] px-3 py-1.5 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-amber-400"
                 />
                 <input
@@ -496,8 +499,8 @@ export function WelcomeOnboardingModal({
                     setFoodAmount(e.target.value);
                     setError('');
                   }}
-                  aria-label="২য় ভল্টে বরাদ্দ (টাকা)"
-                  placeholder="বরাদ্দ (৳) যেমন: ৩০০০"
+                  aria-label={t.onboarding.allocationPlaceholder2}
+                  placeholder={t.onboarding.allocationPlaceholder2}
                   className="w-full min-h-[40px] px-3 py-1.5 bg-[#070b14] border border-white/15 rounded-xl text-sm text-white font-num focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -507,10 +510,12 @@ export function WelcomeOnboardingModal({
             <div className="p-4 rounded-2xl bg-[#070b14]/75 border border-white/10 space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                 <span className="font-semibold text-slate-200">
-                  অবশিষ্ট টাকা বণ্টন ({formatBDT(remainingAfterFixed)})
+                  {tFormat(t.onboarding.remainingSplitLabel, {
+                    amount: formatBDT(remainingAfterFixed, false, language),
+                  })}
                 </span>
                 <span className="font-bold text-emerald-300 font-num">
-                  {formatNumber(savingsPct)}% / {formatNumber(personalPct)}%
+                  {formatNumber(savingsPct, language)}% / {formatNumber(personalPct, language)}%
                 </span>
               </div>
 
@@ -521,7 +526,7 @@ export function WelcomeOnboardingModal({
                 step={5}
                 value={savingsPct}
                 onChange={(e) => setSavingsPct(Number(e.target.value))}
-                aria-label="মূল সঞ্চয়ের শতাংশ"
+                aria-label={t.vaults.savingsName}
                 style={{
                   background: `linear-gradient(to right, #10b981 0%, #10b981 ${savingsPct}%, rgba(255,255,255,0.12) ${savingsPct}%, rgba(255,255,255,0.12) 100%)`,
                 }}
@@ -531,30 +536,42 @@ export function WelcomeOnboardingModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="p-3 rounded-xl bg-emerald-500/8 border border-emerald-400/25 space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
-                    <span>৩য় ভল্ট ({formatNumber(savingsPct)}%)</span>
-                    <span className="font-num">{formatBDT(savingsAmount)}</span>
+                    <span>
+                      {tFormat(t.onboarding.vault3Badge, {
+                        pct: formatNumber(savingsPct, language),
+                      })}
+                    </span>
+                    <span className="font-num">
+                      {formatBDT(savingsAmount, false, language)}
+                    </span>
                   </div>
                   <input
                     type="text"
                     value={savingsName}
                     onChange={(e) => setSavingsName(e.target.value)}
-                    aria-label="৩য় ভল্টের নাম"
-                    placeholder="মূল সঞ্চয়"
+                    aria-label={t.vaults.savingsName}
+                    placeholder={t.vaults.savingsName}
                     className="w-full min-h-[38px] px-3 py-1.5 bg-[#0b1324] border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400"
                   />
                 </div>
 
                 <div className="p-3 rounded-xl bg-cyan-500/8 border border-cyan-400/25 space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-cyan-300">
-                    <span>৪র্থ ভল্ট ({formatNumber(personalPct)}%)</span>
-                    <span className="font-num">{formatBDT(personalAmount)}</span>
+                    <span>
+                      {tFormat(t.onboarding.vault4Badge, {
+                        pct: formatNumber(personalPct, language),
+                      })}
+                    </span>
+                    <span className="font-num">
+                      {formatBDT(personalAmount, false, language)}
+                    </span>
                   </div>
                   <input
                     type="text"
                     value={personalName}
                     onChange={(e) => setPersonalName(e.target.value)}
-                    aria-label="৪র্থ ভল্টের নাম"
-                    placeholder="ব্যক্তিগত খরচ"
+                    aria-label={t.vaults.personalName}
+                    placeholder={t.vaults.personalName}
                     className="w-full min-h-[38px] px-3 py-1.5 bg-[#0b1324] border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-400"
                   />
                 </div>
@@ -576,7 +593,7 @@ export function WelcomeOnboardingModal({
             className="w-full min-h-[50px] px-5 py-3 inline-flex items-center justify-center gap-2 text-base font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_28px_rgba(16,185,129,0.35)] transition-all cursor-pointer"
           >
             <Rocket className="w-5 h-5" aria-hidden="true" />
-            <span>আমার ভল্ট তৈরি করুন</span>
+            <span>{t.onboarding.submitBtn}</span>
           </button>
         </form>
       </div>

@@ -1,4 +1,6 @@
 import {ArrowLeftRight, Home, PiggyBank, Trash2, Utensils, Wallet} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {resolveVaultName} from '../i18n/translations';
 import {BucketId, TransactionRecord, VaultConfigMap} from '../types/budget';
 import {formatBDT, formatBengaliDate} from '../utils/format';
 
@@ -53,28 +55,29 @@ export function RecentTransactionsPanel({
   onDeleteTransaction,
   onViewAllHistory,
 }: RecentTransactionsPanelProps) {
+  const {language, t} = useLanguage();
   const recent = transactions.slice(0, 5);
 
   const getVaultLabel = (tx: TransactionRecord): string => {
-    if (tx.type === 'salary') return 'মাসিক আয় বণ্টন';
+    if (tx.type === 'salary') return t.transactions.monthlyIncomeLabel;
     if (tx.type === 'transfer' && tx.toBucketId) {
-      return `${vaultConfig[tx.bucketId].shortName} → ${vaultConfig[tx.toBucketId].shortName}`;
+      return `${resolveVaultName(vaultConfig, tx.bucketId, language, {short: true})} → ${resolveVaultName(vaultConfig, tx.toBucketId, language, {short: true})}`;
     }
-    return vaultConfig[tx.bucketId].name;
+    return resolveVaultName(vaultConfig, tx.bucketId, language);
   };
 
   return (
     <section
-      aria-label="সাম্প্রতিক লেনদেন"
+      aria-label={t.transactions.recentTitle}
       className="h-full rounded-2xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6 flex flex-col justify-between"
     >
       <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-white leading-[1.5]">
-            সাম্প্রতিক লেনদেন
+            {t.transactions.recentTitle}
           </h2>
           <p className="text-xs font-medium text-slate-300 leading-[1.5]">
-            মুছে দিলে ব্যয়কৃত টাকা ভল্টে ফেরত যাবে
+            {t.transactions.recentSubtitle}
           </p>
         </div>
 
@@ -84,7 +87,7 @@ export function RecentTransactionsPanel({
             onClick={onViewAllHistory}
             className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline-offset-4 hover:underline whitespace-nowrap cursor-pointer"
           >
-            সব দেখুন
+            {t.transactions.viewAll}
           </button>
         )}
       </div>
@@ -92,10 +95,10 @@ export function RecentTransactionsPanel({
       {recent.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center py-10 text-center">
           <p className="text-sm font-semibold text-slate-300 leading-[1.5]">
-            এখনো কোনো লেনদেন নেই
+            {t.transactions.emptyTitle}
           </p>
           <p className="text-xs text-slate-400 leading-[1.5] mt-1">
-            বাম পাশের ফর্ম বা ভল্টের কুইক বাটন ব্যবহার করে লেনদেন যোগ করুন।
+            {t.transactions.emptySubtitle}
           </p>
         </div>
       ) : (
@@ -103,10 +106,10 @@ export function RecentTransactionsPanel({
           {recent.map((tx) => {
             const amountText =
               tx.type === 'salary'
-                ? `+${formatBDT(tx.amount, privacyMasked)}`
+                ? `+${formatBDT(tx.amount, privacyMasked, language)}`
                 : tx.type === 'transfer'
-                  ? formatBDT(tx.amount, privacyMasked)
-                  : `-${formatBDT(tx.amount, privacyMasked)}`;
+                  ? formatBDT(tx.amount, privacyMasked, language)
+                  : `-${formatBDT(tx.amount, privacyMasked, language)}`;
 
             const amountColor =
               tx.type === 'salary'
@@ -129,7 +132,7 @@ export function RecentTransactionsPanel({
                     <div className="text-xs font-medium text-slate-300 leading-[1.5] flex flex-wrap items-center gap-x-1.5">
                       <span>{getVaultLabel(tx)}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-num">{formatBengaliDate(tx.date)}</span>
+                      <span className="font-num">{formatBengaliDate(tx.date, language)}</span>
                     </div>
                   </div>
                 </div>
@@ -141,8 +144,8 @@ export function RecentTransactionsPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteTransaction(tx.id)}
-                    aria-label={`${tx.note} মুছুন`}
-                    title="মুছুন ও ভল্টে ফেরত দিন"
+                    aria-label={`${tx.note} ${t.deleteLabel}`}
+                    title={t.transactions.deleteAndRefundTitle}
                     className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />

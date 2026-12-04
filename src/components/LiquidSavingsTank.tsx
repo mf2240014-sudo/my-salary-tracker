@@ -1,4 +1,6 @@
 import {Target} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
+import {tFormat} from '../i18n/translations';
 import {GOAL_QUICK_AMOUNTS} from '../types/budget';
 import {formatBDT, formatNumber} from '../utils/format';
 
@@ -13,10 +15,13 @@ interface LiquidSavingsTankProps {
 export function LiquidSavingsTank({
   savingsGoal,
   currentSavings,
-  savingsVaultName = 'মূল সঞ্চয়',
+  savingsVaultName,
   privacyMasked,
   onChangeGoal,
 }: LiquidSavingsTankProps) {
+  const {language, t} = useLanguage();
+  const displayVaultName = savingsVaultName || t.vaults.savingsName;
+
   const safeGoal = Math.max(0, savingsGoal);
   const safeCurrent = Math.max(0, currentSavings);
   const progressPct =
@@ -29,16 +34,16 @@ export function LiquidSavingsTank({
 
   return (
     <section
-      aria-label="সঞ্চয় লক্ষ্যমাত্রা"
+      aria-label={t.savingsTank.title}
       className="h-full rounded-2xl bg-[#0e1629]/85 backdrop-blur-md border border-white/10 p-5 sm:p-6 flex flex-col justify-between"
     >
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-white leading-[1.5]">
-            সঞ্চয় লক্ষ্যমাত্রা
+            {t.savingsTank.title}
           </h2>
           <p className="text-xs font-medium text-slate-300 leading-[1.5]">
-            {savingsVaultName}-এর জমানো অর্থের অগ্রগতি
+            {tFormat(t.savingsTank.subtitle, {name: displayVaultName})}
           </p>
         </div>
         <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
@@ -54,7 +59,9 @@ export function LiquidSavingsTank({
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`সঞ্চয় লক্ষ্যমাত্রার ${formatNumber(progressPct)} শতাংশ পূর্ণ`}
+          aria-label={tFormat(t.savingsTank.ariaProgress, {
+            pct: formatNumber(progressPct, language),
+          })}
         >
           <div
             className="absolute bottom-0 left-0 right-0 transition-all duration-500 ease-out"
@@ -91,7 +98,7 @@ export function LiquidSavingsTank({
 
           <div className="relative z-10 text-center px-2">
             <span className="text-3xl font-bold text-white font-num drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-              {privacyMasked ? '••%' : `${formatNumber(progressPct)}%`}
+              {privacyMasked ? '••%' : `${formatNumber(progressPct, language)}%`}
             </span>
           </div>
         </div>
@@ -101,13 +108,13 @@ export function LiquidSavingsTank({
       <div className="space-y-3 pt-4 border-t border-white/10">
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="font-semibold text-white leading-[1.5]">
-            সঞ্চয়ের টার্গেট:{' '}
+            {t.savingsTank.targetLabel}{' '}
             <span className="text-cyan-300 font-num">
-              {formatBDT(safeGoal, privacyMasked)}
+              {formatBDT(safeGoal, privacyMasked, language)}
             </span>
           </span>
           <span className="text-xs font-semibold text-emerald-300 font-num">
-            জমা: {formatBDT(safeCurrent, privacyMasked)}
+            {t.savingsTank.savedLabel} {formatBDT(safeCurrent, privacyMasked, language)}
           </span>
         </div>
 
@@ -125,7 +132,7 @@ export function LiquidSavingsTank({
                     : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                {formatNumber(preset)}
+                {formatNumber(preset, language)}
               </button>
             );
           })}
@@ -134,13 +141,13 @@ export function LiquidSavingsTank({
         <p className="text-xs font-medium text-slate-300 leading-[1.5] text-center">
           {isGoalReached ? (
             <span className="text-emerald-300 font-semibold">
-              অভিনন্দন! আপনার সঞ্চয়ের লক্ষ্যমাত্রা পূরণ হয়েছে।
+              {t.savingsTank.goalReachedCongrats}
             </span>
           ) : (
             <>
-              লক্ষ্যে পৌঁছাতে আরও প্রয়োজন:{' '}
+              {t.savingsTank.remainingNeeded}{' '}
               <strong className="text-white font-num">
-                {formatBDT(remainingNeeded, privacyMasked)}
+                {formatBDT(remainingNeeded, privacyMasked, language)}
               </strong>
             </>
           )}

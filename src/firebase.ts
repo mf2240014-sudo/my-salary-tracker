@@ -19,6 +19,8 @@ import {
   setDoc,
   Unsubscribe,
 } from 'firebase/firestore';
+import {AppLanguage, getActiveLanguage} from './i18n/languages';
+import {TRANSLATIONS} from './i18n/translations';
 import {BudgetAppState} from './types/budget';
 import {normalizeBudgetState} from './utils/format';
 
@@ -71,42 +73,46 @@ export function extractFirebaseErrorDetails(error: unknown): {
   return {code, message};
 }
 
-export function mapFirebaseAuthError(error: unknown): string {
+export function mapFirebaseAuthError(
+  error: unknown,
+  lang: AppLanguage = getActiveLanguage()
+): string {
   const {code, message} = extractFirebaseErrorDetails(error);
+  const errs = (TRANSLATIONS[lang] ?? TRANSLATIONS.bn).firebaseErrors;
 
   if (code.startsWith('auth/api-key-not-valid')) {
-    return 'Firebase Authentication-এর জন্য API Key-টি এখনো সক্রিয় নয় (Identity Toolkit API অনুমতি প্রয়োজন)। অনুগ্রহ করে Google Cloud Console > APIs & Services > Credentials-এ গিয়ে এই API Key-র "API restrictions"-এ Identity Toolkit API যুক্ত করুন অথবা Firebase Console থেকে Authentication চালু করে নতুন Web API Key দিন।';
+    return errs.apiKeyNotValid;
   }
 
   switch (code) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Google লগইন পপআপটি বন্ধ করা হয়েছে। আবার চেষ্টা করুন।';
+      return errs.popupClosed;
     case 'auth/popup-blocked':
-      return 'ব্রাউজারে পপআপ ব্লক করা আছে। অনুগ্রহ করে পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।';
+      return errs.popupBlocked;
     case 'auth/invalid-email':
-      return 'ইমেইল ঠিকানাটি সঠিক নয়।';
+      return errs.invalidEmail;
     case 'auth/user-disabled':
-      return 'এই অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় করা হয়েছে।';
+      return errs.userDisabled;
     case 'auth/user-not-found':
-      return 'এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।';
+      return errs.userNotFound;
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
-      return 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।';
+      return errs.wrongPassword;
     case 'auth/email-already-in-use':
-      return 'এই ইমেইল দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট তৈরি করা আছে। অনুগ্রহ করে লগইন করুন।';
+      return errs.emailInUse;
     case 'auth/weak-password':
-      return 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+      return errs.weakPassword;
     case 'auth/too-many-requests':
-      return 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+      return errs.tooManyRequests;
     case 'auth/network-request-failed':
-      return 'ইন্টারনেট সংযোগে সমস্যা হচ্ছে। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।';
+      return errs.networkFailed;
     case 'auth/operation-not-allowed':
-      return 'Firebase কনসোলে এই লগইন পদ্ধতিটি (Google / Email) এখনো চালু করা হয়নি।';
+      return errs.operationNotAllowed;
     case 'auth/unauthorized-domain':
-      return 'এই ডোমেইনটি Firebase Authentication Authorized Domains তালিকায় যুক্ত নেই।';
+      return errs.unauthorizedDomain;
     default:
-      return message || 'লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+      return message || errs.generic;
   }
 }
 
