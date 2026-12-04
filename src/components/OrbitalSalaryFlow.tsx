@@ -65,6 +65,7 @@ export function OrbitalSalaryFlow({
       aria-label={t.vaults.orbitalAria}
       className="relative rounded-3xl bg-[#0b1222]/80 border border-white/10 p-4 sm:p-6 lg:p-8 overflow-hidden"
     >
+      <h2 className="sr-only">{t.vaults.orbitalAria}</h2>
       {/* Subtle Ambient Corner Glows */}
       <div
         className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-violet-500/18 blur-3xl"
@@ -249,6 +250,11 @@ export function OrbitalSalaryFlow({
                 <button
                   type="button"
                   onClick={() => onTransferHomeAndSavings('toHome')}
+                  aria-label={tFormat(t.vaults.transferToHomeTitle, {
+                    from: savingsShort,
+                    amount: formatBDT(1000, false, language),
+                    to: homeShort,
+                  })}
                   title={tFormat(t.vaults.transferToHomeTitle, {
                     from: savingsShort,
                     amount: formatBDT(1000, false, language),
@@ -261,6 +267,11 @@ export function OrbitalSalaryFlow({
                 <button
                   type="button"
                   onClick={() => onTransferHomeAndSavings('toSavings')}
+                  aria-label={tFormat(t.vaults.transferToSavingsTitle, {
+                    from: homeShort,
+                    amount: formatBDT(1000, false, language),
+                    to: savingsShort,
+                  })}
                   title={tFormat(t.vaults.transferToSavingsTitle, {
                     from: homeShort,
                     amount: formatBDT(1000, false, language),
@@ -280,6 +291,10 @@ export function OrbitalSalaryFlow({
                     key={amt}
                     type="button"
                     onClick={() => onQuickVaultExpense('home', amt)}
+                    aria-label={tFormat(t.vaults.quickExpenseTitle, {
+                      name: homeName,
+                      amount: formatBDT(amt, false, language),
+                    })}
                     title={tFormat(t.vaults.quickExpenseTitle, {
                       name: homeName,
                       amount: formatBDT(amt, false, language),
@@ -353,6 +368,10 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('savings', amt)}
+                      aria-label={tFormat(t.vaults.quickExpenseTitle, {
+                        name: savingsName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       title={tFormat(t.vaults.quickExpenseTitle, {
                         name: savingsName,
                         amount: formatBDT(amt, false, language),
@@ -393,6 +412,7 @@ export function OrbitalSalaryFlow({
             <button
               type="button"
               onClick={onOpenIncomeSetup}
+              aria-label={t.vaults.openIncomeSetupTitle}
               title={t.vaults.openIncomeSetupTitle}
               className="group relative w-56 h-56 aspect-square shrink-0 rounded-full bg-[#091326]/95 backdrop-blur-xl border-2 border-emerald-400/80 shadow-[0_0_50px_rgba(16,185,129,0.36),inset_0_0_32px_rgba(6,182,212,0.2)] hover:border-cyan-300 hover:shadow-[0_0_60px_rgba(6,182,212,0.5)] transition-all duration-200 flex flex-col items-center justify-center px-5 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
@@ -468,6 +488,10 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('officeFood', amt)}
+                      aria-label={tFormat(t.vaults.quickExpenseTitle, {
+                        name: officeName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       title={tFormat(t.vaults.quickExpenseTitle, {
                         name: officeName,
                         amount: formatBDT(amt, false, language),
@@ -546,6 +570,10 @@ export function OrbitalSalaryFlow({
                       key={amt}
                       type="button"
                       onClick={() => onQuickVaultExpense('personal', amt)}
+                      aria-label={tFormat(t.vaults.quickExpenseTitle, {
+                        name: personalName,
+                        amount: formatBDT(amt, false, language),
+                      })}
                       title={tFormat(t.vaults.quickExpenseTitle, {
                         name: personalName,
                         amount: formatBDT(amt, false, language),

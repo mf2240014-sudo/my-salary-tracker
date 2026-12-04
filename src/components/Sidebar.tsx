@@ -52,7 +52,10 @@ export function Sidebar({
         {/* Brand Logo */}
         <div className="flex items-center justify-between gap-3 px-2 py-3 mb-5 border-b border-white/10">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/10 border border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.45)]">
+            <div
+              className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/10 border border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.45)]"
+              aria-hidden="true"
+            >
               <div className="w-4 h-4 rounded-full border-2 border-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
             </div>
             <span className="text-base font-bold text-white leading-[1.5] truncate">
@@ -74,6 +77,8 @@ export function Sidebar({
         <nav aria-label={t.nav.sidebarAria} className="space-y-1.5">
           <button
             type="button"
+            aria-label={t.nav.dashboard}
+            aria-current={activeView === 'dashboard' ? 'page' : undefined}
             onClick={() => {
               onSelectView('dashboard');
               onCloseMobile();
@@ -90,6 +95,7 @@ export function Sidebar({
 
           <button
             type="button"
+            aria-label={t.nav.incomeSetup}
             onClick={() => {
               onOpenIncomeSetup();
               onCloseMobile();
@@ -102,6 +108,7 @@ export function Sidebar({
 
           <button
             type="button"
+            aria-label={t.nav.dailyExpense}
             onClick={() => {
               onFocusDailyExpense();
               onCloseMobile();
@@ -114,6 +121,8 @@ export function Sidebar({
 
           <button
             type="button"
+            aria-label={t.nav.loans}
+            aria-current={activeView === 'loans' ? 'page' : undefined}
             onClick={() => {
               onSelectView('loans');
               onCloseMobile();
@@ -130,6 +139,8 @@ export function Sidebar({
 
           <button
             type="button"
+            aria-label={t.nav.history}
+            aria-current={activeView === 'history' ? 'page' : undefined}
             onClick={() => {
               onSelectView('history');
               onCloseMobile();
@@ -147,6 +158,7 @@ export function Sidebar({
           <div className="pt-2">
             <button
               type="button"
+              aria-label={t.nav.aiReport}
               onClick={() => {
                 onOpenAIReport();
                 onCloseMobile();
@@ -165,6 +177,7 @@ export function Sidebar({
         {canInstallPWA && (
           <button
             type="button"
+            aria-label={t.nav.installApp}
             onClick={() => {
               onInstallPWA();
               onCloseMobile();
@@ -178,6 +191,8 @@ export function Sidebar({
 
         <button
           type="button"
+          aria-label={t.nav.settings}
+          aria-current={activeView === 'settings' ? 'page' : undefined}
           onClick={() => {
             onSelectView('settings');
             onCloseMobile();
@@ -194,6 +209,7 @@ export function Sidebar({
 
         <button
           type="button"
+          aria-label={isGuest ? t.nav.cloudLogin : t.nav.logout}
           onClick={() => {
             onLogout();
             onCloseMobile();

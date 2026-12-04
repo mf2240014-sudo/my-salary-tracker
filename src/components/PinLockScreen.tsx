@@ -116,6 +116,7 @@ export function PinLockScreen({
             <button
               key={digit}
               type="button"
+              aria-label={formatDigit(digit, language)}
               onClick={() => handleDigit(digit)}
               className="h-14 rounded-2xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/45 text-xl font-bold text-white font-num transition-colors cursor-pointer active:scale-95"
             >
@@ -125,6 +126,7 @@ export function PinLockScreen({
 
           <button
             type="button"
+            aria-label={t.pinLock.clearBtn}
             onClick={() => {
               setEntered('');
               setError(false);
@@ -136,6 +138,7 @@ export function PinLockScreen({
 
           <button
             type="button"
+            aria-label={formatDigit('0', language)}
             onClick={() => handleDigit('0')}
             className="h-14 rounded-2xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/45 text-xl font-bold text-white font-num transition-colors cursor-pointer active:scale-95"
           >

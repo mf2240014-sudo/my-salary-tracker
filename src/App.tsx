@@ -1221,6 +1221,7 @@ export default function App() {
                     <button
                       type="button"
                       role="menuitem"
+                      aria-label={t.nav.saveJsonBackup}
                       onClick={handleExportJSON}
                       className="w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/15 transition-colors cursor-pointer"
                     >
@@ -1230,6 +1231,7 @@ export default function App() {
                     <button
                       type="button"
                       role="menuitem"
+                      aria-label={t.nav.restoreJsonBackup}
                       onClick={() => headerJsonInputRef.current?.click()}
                       className="w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/15 transition-colors cursor-pointer"
                     >
@@ -1370,7 +1372,7 @@ export default function App() {
                 {!avatarImgError && state.profile.avatarUrl ? (
                   <img
                     src={state.profile.avatarUrl}
-                    alt={state.profile.name}
+                    alt={`${state.profile.name} — ${t.nav.profileTitleSuffix}`}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarImgError(true)}
                     className="w-full h-full object-cover"
@@ -1394,6 +1396,7 @@ export default function App() {
               <span>{t.guestBannerText}</span>
               <button
                 type="button"
+                aria-label={t.guestBannerLoginBtn}
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-[#041210] font-bold hover:from-emerald-300 hover:to-cyan-300 transition-colors cursor-pointer"
               >
@@ -1408,6 +1411,9 @@ export default function App() {
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
           {activeView === 'dashboard' && (
             <>
+              <h1 className="sr-only">
+                {t.appName} — {t.nav.dashboard}
+              </h1>
               <OrbitalSalaryFlow
                 setup={state.setup}
                 buckets={state.buckets}
@@ -1457,14 +1463,19 @@ export default function App() {
           )}
 
           {activeView === 'loans' && (
-            <LoansView
-              loans={state.loans}
-              vaultConfig={state.vaultConfig}
-              privacyMasked={privacyMasked}
-              onAddLoan={handleAddLoan}
-              onSettleLoan={handleSettleLoan}
-              onDeleteLoan={handleDeleteLoan}
-            />
+            <>
+              <h1 className="sr-only">
+                {t.appName} — {t.nav.loans}
+              </h1>
+              <LoansView
+                loans={state.loans}
+                vaultConfig={state.vaultConfig}
+                privacyMasked={privacyMasked}
+                onAddLoan={handleAddLoan}
+                onSettleLoan={handleSettleLoan}
+                onDeleteLoan={handleDeleteLoan}
+              />
+            </>
           )}
 
           {activeView === 'history' && (
@@ -1478,30 +1489,35 @@ export default function App() {
           )}
 
           {activeView === 'settings' && (
-            <SettingsView
-              buckets={state.buckets}
-              vaultConfig={state.vaultConfig}
-              savingsGoal={state.savingsGoal}
-              privacyMasked={privacyMasked}
-              security={state.security}
-              onChangeGoal={handleSavingsGoalChange}
-              onUpdateSecurity={(next, msg) => {
-                playSoftClick(state.security.soundEnabled);
-                handleUpdateSecurity(next, msg);
-              }}
-              onLockNow={() => {
-                playSoftClick(state.security.soundEnabled);
-                setIsUnlocked(false);
-              }}
-              onReopenOnboarding={() => {
-                playSoftClick(state.security.soundEnabled);
-                setState((prev) => ({...prev, onboardingCompleted: false}));
-              }}
-              onTransfer={handleTransfer}
-              onExportJSON={handleExportJSON}
-              onImportJSON={handleImportJSON}
-              onRequestReset={() => setIsResetModalOpen(true)}
-            />
+            <>
+              <h1 className="sr-only">
+                {t.appName} — {t.nav.settings}
+              </h1>
+              <SettingsView
+                buckets={state.buckets}
+                vaultConfig={state.vaultConfig}
+                savingsGoal={state.savingsGoal}
+                privacyMasked={privacyMasked}
+                security={state.security}
+                onChangeGoal={handleSavingsGoalChange}
+                onUpdateSecurity={(next, msg) => {
+                  playSoftClick(state.security.soundEnabled);
+                  handleUpdateSecurity(next, msg);
+                }}
+                onLockNow={() => {
+                  playSoftClick(state.security.soundEnabled);
+                  setIsUnlocked(false);
+                }}
+                onReopenOnboarding={() => {
+                  playSoftClick(state.security.soundEnabled);
+                  setState((prev) => ({...prev, onboardingCompleted: false}));
+                }}
+                onTransfer={handleTransfer}
+                onExportJSON={handleExportJSON}
+                onImportJSON={handleImportJSON}
+                onRequestReset={() => setIsResetModalOpen(true)}
+              />
+            </>
           )}
 
           <PublicFooter />

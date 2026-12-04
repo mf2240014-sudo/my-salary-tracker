@@ -154,6 +154,7 @@ export function QuickExpensePanel({
 
         <button
           type="submit"
+          aria-label={t.quickExpense.submitBtn}
           className="mt-2 w-full min-h-[48px] px-4 py-3 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_24px_rgba(16,185,129,0.35)] transition-all cursor-pointer"
         >
           <MinusCircle className="w-5 h-5" aria-hidden="true" />

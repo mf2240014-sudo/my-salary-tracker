@@ -226,6 +226,7 @@ export function AISmartReportModal({
         <div className="mt-5 flex justify-end">
           <button
             type="button"
+            aria-label={t.aiReport.understoodBtn}
             onClick={onClose}
             className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl transition-all cursor-pointer leading-[1.6]"
           >

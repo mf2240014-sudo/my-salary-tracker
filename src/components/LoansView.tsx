@@ -68,6 +68,7 @@ export function LoansSummaryWidget({
 
         <button
           type="button"
+          aria-label={t.loans.viewLoansBtn}
           onClick={onOpenLoansView}
           className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-violet-200 bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
         >
@@ -200,6 +201,8 @@ export function LoansView({
             <div className="grid grid-cols-2 gap-2 p-1 bg-[#080d1a] border border-white/10 rounded-xl">
               <button
                 type="button"
+                aria-pressed={loanType === 'receivable'}
+                aria-label={t.loans.typeReceivable}
                 onClick={() => setLoanType('receivable')}
                 className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${
                   loanType === 'receivable'
@@ -211,6 +214,8 @@ export function LoansView({
               </button>
               <button
                 type="button"
+                aria-pressed={loanType === 'payable'}
+                aria-label={t.loans.typePayable}
                 onClick={() => setLoanType('payable')}
                 className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${
                   loanType === 'payable'
@@ -307,6 +312,7 @@ export function LoansView({
 
             <button
               type="submit"
+              aria-label={t.loans.submitBtn}
               className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" aria-hidden="true" />
@@ -388,6 +394,7 @@ export function LoansView({
                       {!loan.settled && (
                         <button
                           type="button"
+                          aria-label={`${loan.personName} — ${t.loans.markSettledBtn}`}
                           onClick={() => {
                             if (loan.type === 'receivable') {
                               setSettlingLoan(loan);
@@ -428,12 +435,12 @@ export function LoansView({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
         >
           <div className="w-full max-w-md rounded-3xl bg-[#0b1324] border border-emerald-400/35 p-6 shadow-[0_0_45px_rgba(16,185,129,0.2)]">
-            <h3
+            <h2
               id="settle-loan-title"
               className="text-lg font-bold text-white leading-[1.5]"
             >
               {t.loans.settleModalTitle}
-            </h3>
+            </h2>
             <p className="text-sm font-medium text-slate-300 leading-[1.5] mt-1">
               {tFormat(t.loans.settleModalDesc, {
                 name: settlingLoan.personName,
@@ -444,6 +451,11 @@ export function LoansView({
             <div className="mt-5 space-y-2.5">
               <button
                 type="button"
+                aria-label={tFormat(t.loans.settleAddToVault, {
+                  vault: resolveVaultName(vaultConfig, 'savings', language, {
+                    withOrder: true,
+                  }),
+                })}
                 onClick={() => {
                   onSettleLoan(settlingLoan.id, 'savings');
                   setSettlingLoan(null);
@@ -459,6 +471,11 @@ export function LoansView({
 
               <button
                 type="button"
+                aria-label={tFormat(t.loans.settleAddToVault, {
+                  vault: resolveVaultName(vaultConfig, 'personal', language, {
+                    withOrder: true,
+                  }),
+                })}
                 onClick={() => {
                   onSettleLoan(settlingLoan.id, 'personal');
                   setSettlingLoan(null);
@@ -474,6 +491,7 @@ export function LoansView({
 
               <button
                 type="button"
+                aria-label={t.loans.settleMarkOnly}
                 onClick={() => {
                   onSettleLoan(settlingLoan.id, 'none');
                   setSettlingLoan(null);
@@ -485,6 +503,7 @@ export function LoansView({
 
               <button
                 type="button"
+                aria-label={t.cancel}
                 onClick={() => setSettlingLoan(null)}
                 className="w-full min-h-[40px] px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
               >

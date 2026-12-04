@@ -125,6 +125,8 @@ export function LiquidSavingsTank({
               <button
                 key={preset}
                 type="button"
+                aria-pressed={active}
+                aria-label={`${t.savingsTank.targetLabel} ${formatBDT(preset, false, language)}`}
                 onClick={() => onChangeGoal(preset)}
                 className={`min-h-[38px] px-2 py-1 text-xs font-bold font-num rounded-xl border transition-colors cursor-pointer ${
                   active

@@ -24,12 +24,12 @@ export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3
+            <h2
               id="reset-dialog-title"
               className="text-lg font-bold text-white leading-[1.5]"
             >
               {t.resetModal.title}
-            </h3>
+            </h2>
             <p className="text-sm font-medium text-slate-300 mt-1 leading-[1.5]">
               {t.resetModal.description}
             </p>
@@ -39,6 +39,7 @@ export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
         <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <button
             type="button"
+            aria-label={t.cancel}
             onClick={onCancel}
             className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-200 bg-white/10 hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
           >
@@ -46,6 +47,7 @@ export function ResetModal({isOpen, onCancel, onConfirm}: ResetModalProps) {
           </button>
           <button
             type="button"
+            aria-label={t.resetModal.confirmBtn}
             onClick={onConfirm}
             className="min-h-[44px] px-4 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition-colors cursor-pointer"
           >

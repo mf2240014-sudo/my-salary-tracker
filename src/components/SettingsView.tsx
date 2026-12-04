@@ -274,6 +274,7 @@ export function SettingsView({
 
           <button
             type="submit"
+            aria-label={t.settings.transferBtn}
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 rounded-xl transition-colors cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
@@ -321,6 +322,7 @@ export function SettingsView({
           <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
+              aria-label={t.settings.exportJsonBtn}
               onClick={onExportJSON}
               className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 rounded-xl transition-colors cursor-pointer"
             >
@@ -330,6 +332,7 @@ export function SettingsView({
 
             <button
               type="button"
+              aria-label={t.settings.importJsonBtn}
               onClick={() => fileInputRef.current?.click()}
               className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl transition-colors cursor-pointer"
             >
@@ -350,6 +353,7 @@ export function SettingsView({
         <div className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
+            aria-label={t.settings.reopenWizardBtn}
             onClick={onReopenOnboarding}
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors cursor-pointer"
           >
@@ -358,6 +362,7 @@ export function SettingsView({
 
           <button
             type="button"
+            aria-label={t.settings.resetAllBtn}
             onClick={onRequestReset}
             className="w-full min-h-[46px] px-4 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 rounded-xl transition-colors cursor-pointer"
           >
@@ -390,6 +395,12 @@ export function SettingsView({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              aria-pressed={security.pinEnabled}
+              aria-label={
+                security.pinEnabled
+                  ? t.settings.pinEnabledBadge
+                  : t.settings.pinEnableBtn
+              }
               onClick={handleTogglePin}
               className={`min-h-[42px] px-4 py-2 inline-flex items-center gap-2 text-xs sm:text-sm font-bold rounded-xl border transition-colors cursor-pointer ${
                 security.pinEnabled
@@ -413,6 +424,7 @@ export function SettingsView({
             {security.pinEnabled && security.pinCode.length === 4 && (
               <button
                 type="button"
+                aria-label={t.settings.lockNowBtn}
                 onClick={onLockNow}
                 className="min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors cursor-pointer"
               >
@@ -455,6 +467,11 @@ export function SettingsView({
           <div className="sm:col-span-4">
             <button
               type="submit"
+              aria-label={
+                security.pinCode.length === 4
+                  ? t.settings.pinUpdateBtn
+                  : t.settings.pinSaveBtn
+              }
               className="w-full min-h-[44px] px-4 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl transition-all cursor-pointer"
             >
               {security.pinCode.length === 4
@@ -467,6 +484,7 @@ export function SettingsView({
             <div className="sm:col-span-3">
               <button
                 type="button"
+                aria-label={t.settings.pinClearBtn}
                 onClick={handleDisableAndClearPin}
                 className="w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm font-semibold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 rounded-xl transition-colors cursor-pointer"
               >

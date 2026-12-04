@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="og-banner-title og-banner-desc">
+  <title id="og-banner-title">Orbital Wealth Vault — Free Salary, Expense &amp; 4-Vault Budget Tracker</title>
+  <desc id="og-banner-desc">Track monthly salary, daily expenses, and savings goals with 4-bucket budgeting and real-time cloud sync.</desc>
   <defs>
     <linearGradient id="bgSlate" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#152028" />

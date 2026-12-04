@@ -939,7 +939,7 @@ const bnDict: TranslationDict = {
 
 const enDict: TranslationDict = {
   appName: 'Orbital Wealth Vault',
-  pageTitle: 'Orbital Wealth Vault — Personal Budget & Savings Manager',
+  pageTitle: 'Orbital Wealth Vault — Free Salary, Expense & 4-Vault Budget Tracker',
   languageLabel: 'Language',
   selectLanguageAria: 'Select application language',
   close: 'Close',

@@ -167,7 +167,10 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
       <header className="relative z-20 border-b border-white/10 bg-[#070b14]/85 backdrop-blur-xl">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.35)]">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+              aria-hidden="true"
+            >
               <div className="w-4 h-4 rounded-full border-2 border-emerald-400" />
             </div>
             <span className="text-base sm:text-lg font-bold text-white leading-[1.4] truncate whitespace-nowrap">
@@ -182,9 +185,15 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Column: Clean Headline, 1-Line Subtitle, Guest Demo Button & Collapsible More Details */}
-          <section className="lg:col-span-6 flex flex-col justify-center rounded-3xl bg-[#0b1324]/85 backdrop-blur-xl border border-white/10 p-6 sm:p-9 space-y-6">
+          <section
+            aria-labelledby="landing-hero-heading"
+            className="lg:col-span-6 flex flex-col justify-center rounded-3xl bg-[#0b1324]/85 backdrop-blur-xl border border-white/10 p-6 sm:p-9 space-y-6"
+          >
             <div className="space-y-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-bold text-white leading-[1.35] text-balance">
+              <h1
+                id="landing-hero-heading"
+                className="text-2xl sm:text-3xl lg:text-[2rem] font-bold text-white leading-[1.35] text-balance"
+              >
                 {t.auth.heroTitle}
               </h1>
               <p className="text-sm sm:text-base font-medium text-slate-300 leading-[1.6]">
@@ -196,6 +205,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
               <button
                 type="button"
                 onClick={onEnterGuestMode}
+                aria-label={t.auth.guestDemoBtn}
                 className="w-full min-h-[48px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.18)] transition-all cursor-pointer"
               >
                 <span>{t.auth.guestDemoBtn}</span>
@@ -210,6 +220,8 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
               <button
                 type="button"
                 aria-expanded={showDetails}
+                aria-controls="landing-more-details-list"
+                aria-label={showDetails ? t.auth.moreDetailsHide : t.auth.moreDetailsShow}
                 onClick={() => setShowDetails((prev) => !prev)}
                 className="inline-flex items-center gap-1.5 min-h-[36px] text-xs sm:text-sm font-semibold text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
               >
@@ -225,29 +237,38 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
               </button>
 
               {showDetails && (
-                <ul className="mt-3 space-y-2.5 text-xs sm:text-sm font-medium text-slate-200 leading-[1.6]">
-                  <li className="flex items-start gap-2.5">
-                    <Cloud className="w-4 h-4 text-cyan-300 shrink-0 mt-1" aria-hidden="true" />
-                    <span>{t.auth.featureCloudSync}</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-1" aria-hidden="true" />
-                    <span>{t.auth.featureFirebaseSecurity}</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-1" aria-hidden="true" />
-                    <span>{t.auth.featureAISmartReport}</span>
-                  </li>
-                </ul>
+                <div id="landing-more-details-list" className="mt-3">
+                  <h3 className="sr-only">{t.auth.moreDetailsShow}</h3>
+                  <ul className="space-y-2.5 text-xs sm:text-sm font-medium text-slate-200 leading-[1.6]">
+                    <li className="flex items-start gap-2.5">
+                      <Cloud className="w-4 h-4 text-cyan-300 shrink-0 mt-1" aria-hidden="true" />
+                      <span>{t.auth.featureCloudSync}</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-1" aria-hidden="true" />
+                      <span>{t.auth.featureFirebaseSecurity}</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-1" aria-hidden="true" />
+                      <span>{t.auth.featureAISmartReport}</span>
+                    </li>
+                  </ul>
+                </div>
               )}
             </div>
           </section>
 
           {/* Right Column: Google 1-Click + Email/Password Auth Card */}
-          <section className="lg:col-span-6 rounded-3xl bg-[#0b1324]/90 backdrop-blur-xl border border-emerald-400/25 shadow-[0_0_50px_rgba(16,185,129,0.14)] p-6 sm:p-8 flex flex-col justify-between">
+          <section
+            aria-labelledby="auth-card-heading"
+            className="lg:col-span-6 rounded-3xl bg-[#0b1324]/90 backdrop-blur-xl border border-emerald-400/25 shadow-[0_0_50px_rgba(16,185,129,0.14)] p-6 sm:p-8 flex flex-col justify-between"
+          >
             <div>
               <div className="mb-5">
-                <h2 className="text-lg sm:text-xl font-bold text-white leading-[1.4]">
+                <h2
+                  id="auth-card-heading"
+                  className="text-lg sm:text-xl font-bold text-white leading-[1.4]"
+                >
                   {t.auth.cardTitle}
                 </h2>
                 <p className="text-xs sm:text-sm font-medium text-slate-300 leading-[1.5] mt-1">
@@ -260,6 +281,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={busy}
+                aria-label={t.auth.googleBtn}
                 className="w-full min-h-[50px] px-5 py-3 inline-flex items-center justify-center gap-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm sm:text-base shadow-[0_4px_24px_rgba(255,255,255,0.14)] transition-all disabled:opacity-60 cursor-pointer"
               >
                 <svg
@@ -308,6 +330,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   type="button"
                   role="tab"
                   aria-selected={mode === 'login'}
+                  aria-label={t.auth.loginTab}
                   onClick={() => switchMode('login')}
                   className={`min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     mode === 'login'
@@ -323,6 +346,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                   type="button"
                   role="tab"
                   aria-selected={mode === 'register'}
+                  aria-label={t.auth.registerTab}
                   onClick={() => switchMode('register')}
                   className={`min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     mode === 'register'
@@ -399,6 +423,7 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                         type="button"
                         onClick={handleForgotPassword}
                         disabled={busy}
+                        aria-label={t.auth.forgotPasswordBtn}
                         className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline-offset-2 hover:underline cursor-pointer disabled:opacity-60"
                       >
                         {isResetLoading ? t.auth.sendingReset : t.auth.forgotPasswordBtn}
@@ -504,6 +529,9 @@ export function CloudAuthScreen({onEnterGuestMode}: CloudAuthScreenProps) {
                 <button
                   type="submit"
                   disabled={busy}
+                  aria-label={
+                    mode === 'login' ? t.auth.loginSubmit : t.auth.registerSubmit
+                  }
                   className="w-full min-h-[48px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_24px_rgba(16,185,129,0.3)] transition-all disabled:opacity-60 cursor-pointer"
                 >
                   {mode === 'login' ? (

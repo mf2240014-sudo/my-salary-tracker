@@ -84,6 +84,7 @@ export function RecentTransactionsPanel({
         {transactions.length > 0 && (
           <button
             type="button"
+            aria-label={t.transactions.viewAll}
             onClick={onViewAllHistory}
             className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline-offset-4 hover:underline whitespace-nowrap cursor-pointer"
           >

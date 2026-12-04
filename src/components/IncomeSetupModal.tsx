@@ -241,6 +241,8 @@ export function IncomeSetupModal({
                   <button
                     key={amt}
                     type="button"
+                    aria-pressed={active}
+                    aria-label={`${resolveVaultName(vaultConfig, 'home', language)} ${formatBDT(amt, false, language)}`}
                     onClick={() =>
                       onChangeSetup({...setup, homeContribution: amt})
                     }
@@ -335,6 +337,7 @@ export function IncomeSetupModal({
             <button
               type="submit"
               disabled={!canSubmit}
+              aria-label={t.incomeModal.updateCurrentBtn}
               className="min-h-[48px] px-4 py-3 inline-flex items-center justify-center gap-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-[0_0_24px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
               <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -344,6 +347,7 @@ export function IncomeSetupModal({
             <button
               type="button"
               disabled={!canSubmit}
+              aria-label={t.incomeModal.addNewMonthBtn}
               onClick={handleAddNewMonth}
               className="min-h-[48px] px-4 py-3 inline-flex items-center justify-center gap-2 text-sm font-bold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-all cursor-pointer"
             >

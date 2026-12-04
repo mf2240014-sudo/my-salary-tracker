@@ -115,7 +115,7 @@ export function ProfileModal({
               {!imgError && avatarUrl ? (
                 <img
                   src={avatarUrl}
-                  alt={name || t.profile.title}
+                  alt={`${name || t.profile.defaultAccountName} — ${t.profile.title}`}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="w-full h-full object-cover"
@@ -129,6 +129,7 @@ export function ProfileModal({
               <button
                 type="button"
                 disabled={isCompressing}
+                aria-label={t.profile.uploadPhoto}
                 onClick={() => fileInputRef.current?.click()}
                 className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
               >
@@ -142,6 +143,7 @@ export function ProfileModal({
                 <button
                   type="button"
                   disabled={isCompressing}
+                  aria-label={t.profile.removePhoto}
                   onClick={handleResetAvatar}
                   className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
                 >
@@ -188,6 +190,7 @@ export function ProfileModal({
           <div className="flex items-center justify-end gap-2.5">
             <button
               type="button"
+              aria-label={t.cancel}
               onClick={onClose}
               className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
             >
@@ -195,6 +198,7 @@ export function ProfileModal({
             </button>
             <button
               type="submit"
+              aria-label={t.save}
               className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
               {t.save}
@@ -206,6 +210,7 @@ export function ProfileModal({
         <div className="mt-5 pt-4 border-t border-white/10">
           <button
             type="button"
+            aria-label={isGuest ? t.guestBannerLoginBtn : t.nav.logout}
             onClick={() => {
               onClose();
               onLogout();

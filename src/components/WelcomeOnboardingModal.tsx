@@ -259,7 +259,10 @@ export function WelcomeOnboardingModal({
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div className="flex items-center gap-3.5">
-            <div className="relative w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.4)]">
+            <div
+              className="relative w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
+              aria-hidden="true"
+            >
               <div className="w-5 h-5 rounded-full border-2 border-emerald-400" />
             </div>
             <div>
@@ -281,6 +284,7 @@ export function WelcomeOnboardingModal({
             {onBackToAuth && (
               <button
                 type="button"
+                aria-label={t.onboarding.backToAuth}
                 onClick={onBackToAuth}
                 className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
               >
@@ -290,6 +294,7 @@ export function WelcomeOnboardingModal({
 
             <button
               type="button"
+              aria-label={t.onboarding.restoreBackup}
               onClick={() => backupInputRef.current?.click()}
               className="min-h-[40px] px-3.5 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
             >
@@ -319,6 +324,8 @@ export function WelcomeOnboardingModal({
                 <button
                   key={tpl.id}
                   type="button"
+                  aria-pressed={active}
+                  aria-label={getTemplateLabel(tpl.id)}
                   onClick={() => applyTemplate(tpl)}
                   className={`min-h-[44px] px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-bold text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
                     active
@@ -342,7 +349,7 @@ export function WelcomeOnboardingModal({
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt={name || t.onboarding.photoOptional}
+                    alt={`${name || t.profile.defaultAccountName} — ${t.profile.title}`}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
@@ -352,6 +359,7 @@ export function WelcomeOnboardingModal({
               </div>
               <button
                 type="button"
+                aria-label={t.onboarding.photoOptional}
                 onClick={() => photoInputRef.current?.click()}
                 className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-white/8 hover:bg-white/15 border border-white/15 rounded-xl transition-colors cursor-pointer"
               >
@@ -590,6 +598,7 @@ export function WelcomeOnboardingModal({
 
           <button
             type="submit"
+            aria-label={t.onboarding.submitBtn}
             className="w-full min-h-[50px] px-5 py-3 inline-flex items-center justify-center gap-2 text-base font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_28px_rgba(16,185,129,0.35)] transition-all cursor-pointer"
           >
             <Rocket className="w-5 h-5" aria-hidden="true" />

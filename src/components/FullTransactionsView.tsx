@@ -118,6 +118,7 @@ export function FullTransactionsView({
 
         <button
           type="button"
+          aria-label={t.nav.csvDownload}
           onClick={onExportCSV}
           disabled={transactions.length === 0}
           className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 disabled:opacity-40 rounded-xl transition-all cursor-pointer"
@@ -143,6 +144,8 @@ export function FullTransactionsView({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={active}
+                aria-label={tab.label}
                 onClick={() => setTypeFilter(tab.id)}
                 className={`min-h-[36px] px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
@@ -271,6 +274,7 @@ export function FullTransactionsView({
                     <td className="py-3.5 pl-4 text-right whitespace-nowrap">
                       <button
                         type="button"
+                        aria-label={`${tx.note} — ${t.deleteLabel}`}
                         onClick={() => onDeleteTransaction(tx.id)}
                         className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/15 rounded-lg transition-colors cursor-pointer"
                       >

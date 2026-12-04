@@ -200,6 +200,7 @@ export function VaultEditModal({
                 />
                 <button
                   type="button"
+                  aria-label={t.vaultEdit.addBtn}
                   onClick={handleAddChip}
                   className="min-h-[42px] px-3.5 py-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -219,6 +220,7 @@ export function VaultEditModal({
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
+              aria-label={t.cancel}
               onClick={onClose}
               className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
             >
@@ -226,6 +228,7 @@ export function VaultEditModal({
             </button>
             <button
               type="submit"
+              aria-label={t.save}
               className="min-h-[44px] px-5 py-2 text-sm font-bold text-[#041210] bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
             >
               {t.save}

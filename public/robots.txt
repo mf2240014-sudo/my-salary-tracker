@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://my-salary-tracker.vercel.app/sitemap.xml
+Sitemap: https://vercel.app/sitemap.xml
